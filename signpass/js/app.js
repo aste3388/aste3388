@@ -387,12 +387,11 @@
 
   function startContract() {
     state.startedAt = state.startedAt || Date.now();
-    if (!state.events.length) event("계약서 열람", "계약번호 " + (state.model.no || "발급 전"));
     if (!state.model.cid && state.contractId) state.model.cid = state.contractId;
     if (!state.model.no) {
       state.model.no = "SP-" + kstDate(Date.now()).replace(/[^0-9]/g, "").slice(0, 8) + "-" + U.randomToken(2).toUpperCase();
     }
-    if (state.contractId && !state.model.no) state.model.no = state.contractId;
+    if (!state.events.length) event("계약서 열람", "계약번호 " + state.model.no);
     // 로그인 계정 정보로 서명자 기본값 채우기
     var s = SP.session.get();
     if (s && s.user) {
@@ -477,7 +476,7 @@
     $$("#docClauses input[data-ack], #docSpecial input[data-ack]").forEach(function (cb) {
       cb.addEventListener("change", function () {
             state.ack[cb.getAttribute("data-ack")] = cb.checked;
-        if (cb.checked) event("핵심 조항 숙지 확인", (state.ackList.filter(function (x) { return x.i === cb.getAttribute("data-ack"); })[0] || {}).label || "");
+        if (cb.checked) event("핵심 조항 숙지 확인", (state.ackList.filter(function (x) { return String(x.i) === cb.getAttribute("data-ack"); })[0] || {}).label || "");
         renderAckPanel();
         refreshGates();
       });
@@ -720,7 +719,8 @@
       $("#signStatus").className = "signpad__status" + (has ? " is-ok" : "");
       $("#signPreview").hidden = !has;
       if (has) {
-        $("#signPreviewImg").src = self.toDataURL();
+        state.signature.dataUrl = self.toDataURL();
+        $("#signPreviewImg").src = state.signature.dataUrl;
         $("#signPreviewName").textContent = ($("#signerName").value.trim() || "○○○") + " (서명)";
       }
       refreshGates();
