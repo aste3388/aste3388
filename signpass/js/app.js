@@ -292,6 +292,7 @@
     state.events = []; state.startedAt = 0; state.ack = {}; state.completed = null;
     state.step = 1;
     showView("contract");
+    setStep(1);
     if (!SP.session.get()) {
       mountGate("이 계약서를 열려면 계정 인증이 필요합니다.\n" + "휴대폰 번호와 PIN, 그리고 등록된 이메일 6자리 인증번호를 확인합니다.");
       $("#stepper").hidden = true;
@@ -369,6 +370,7 @@
     state.events = []; state.startedAt = 0; state.ack = {}; state.completed = null;
     state.step = 1;
     showView("contract");
+    setStep(1);
     if (!SP.session.get()) {
       $("#stepper").hidden = true;
       mountGate("계약서를 열려면 본인 확인이 필요합니다. " + (model.phone ? model.phone + " 계정으로 인증합니다." : "휴대폰 번호와 이메일 인증을 진행합니다."));
@@ -405,17 +407,19 @@
     state.signature = { dataUrl: "", hasInk: false };
     state.otp = { sentAt: 0, issuedAt: 0, verifiedAt: 0, verified: false, email: "", attempts: 0 };
     state.contentSeenAt = 0;
-    renderStep1();
     setStep(1);
+    renderStep1();
     refreshGates();
   }
 
   /* ============================================================ STEP 1 렌더 */
-  function partyBlock(role, label, p, extra) {
+  function partyBlock(role, label, p, extra, isFinal) {
     var rows = [
       ["상호", p.name], ["대표자", p.ceo], ["사업자등록번호", p.bizno],
       ["주소", p.addr], ["연락처", p.tel], ["이메일", p.email]
-    ];
+    ].map(function (r) {
+      return [r[0], isFinal && typeof r[1] === "string" && /^\[.*\]$/.test(r[1].trim()) ? "—" : r[1]];
+    });
     return '<div class="party">' +
       '<div class="party__role"><span>' + esc(role) + "</span>" + esc(label) + "</div>" +
       '<dl class="party__list">' + rows.filter(function (r) { return r[1]; }).map(function (r) {
@@ -506,8 +510,9 @@
 
   function updateScroll() {
     var sheet = $("#docSheet");
-    if (!sheet) return;
+    if (!sheet || !sheet.offsetHeight) return;
     var rect = sheet.getBoundingClientRect();
+    if (rect.height < 200) return;
     var total = rect.height - window.innerHeight * 0.5;
     var seen = (window.innerHeight * 0.6) - rect.top;
     var pct = Math.max(0, Math.min(100, Math.round((seen / Math.max(total, 1)) * 100)));
@@ -943,8 +948,8 @@
     $("#fdNo").textContent = "계약번호 " + record.no;
     $("#fdAt").textContent = record.completedAt;
     $("#fdParties").innerHTML =
-      partyBlock("갑", "의뢰인 (매장·점주)", m.gab) +
-      partyBlock("을", "대행사 (서비스 제공자)", m.eul, m.eul.staff ? '<div><dt>담당</dt><dd>' + esc(m.eul.staff) + "</dd></div>" : "");
+      partyBlock("갑", "의뢰인 (매장·점주)", m.gab, "", true) +
+      partyBlock("을", "대행사 (서비스 제공자)", m.eul, m.eul.staff ? '<div><dt>담당</dt><dd>' + esc(m.eul.staff) + "</dd></div>" : "", true);
     $("#fdSummary").innerHTML = '<p class="doc__summary-title">계약 내용 요약</p><dl class="summary">' +
       U.summaryRows(m).map(function (r) { return "<div><dt>" + esc(r.k) + "</dt><dd>" + esc(U.fillPlaceholders(r.v, m)) + "</dd></div>"; }).join("") + "</dl>";
     $("#fdClauses").innerHTML = m.clauses.map(function (c) {

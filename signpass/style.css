@@ -649,6 +649,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
   .audit { padding: 0; border: 0; page-break-before: always; }
   .audit__table td { font-size: 9pt; padding: 5pt 4pt; }
   .audit__facts { grid-template-columns: 1fr 1fr; }
+  .audit__facts > div, #auditRows tr, .signblock__cell, .clause { break-inside: avoid; page-break-inside: avoid; }
   .audit__hash code { font-size: 8pt; }
   .audit__caution { font-size: 7.5pt; }
 }
