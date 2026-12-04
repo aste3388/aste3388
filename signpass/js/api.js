@@ -72,6 +72,12 @@
 
   /* ------------------------------------------------------------------ 유틸 */
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function canon(v) {
+    if (Array.isArray(v)) return v.map(canon);
+    if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { o[k] = canon(v[k]); }); return o; }
+    return v;
+  }
+  function same(a, b) { return JSON.stringify(canon(a)) === JSON.stringify(canon(b)); }
 
   function normalizePhone(v) {
     var d = String(v || "").replace(/[^0-9]/g, "");
@@ -177,7 +183,7 @@
     if (obj.sn) m.siteNo = obj.sn;
     if (obj.per) m.period = obj.per;
     if (obj.amt) m.amount = obj.amt;
-    if (obj.v) m.ver = obj.v;
+    if (obj.vv) m.ver = obj.vv;
     if (obj.g) Object.keys(obj.g).forEach(function (k) { if (k in m.gab) m.gab[k] = obj.g[k]; });
     if (obj.e) Object.keys(obj.e).forEach(function (k) { if (k in m.eul) m.eul[k] = obj.e[k]; });
     if (obj.cl && obj.cl.length) m.clauses = obj.cl.map(function (c) { return { no: c.no || c.n || "", title: c.title || c.t || "", body: c.body || c.b || "", key: !!(c.key != null ? c.key : c.k) }; });
@@ -199,7 +205,7 @@
   }
 
   function compactContract(m) {
-    var d = DEFAULT_CONTRACT, o = { v: 1 };
+    var d = DEFAULT_CONTRACT, o = {};
     if (m.title !== d.title) o.t = m.title;
     if (m.no) o.n = m.no;
     if (m.date) o.d = m.date;
@@ -208,15 +214,15 @@
     if (m.siteNo) o.sn = m.siteNo;
     if (m.period && m.period !== d.period) o.per = m.period;
     if (m.amount && m.amount !== d.amount) o.amt = String(m.amount);
-    if (m.ver && m.ver !== d.ver) o.v = m.ver;
+    if (m.ver && m.ver !== d.ver) o.vv = m.ver;
     var g = {};
     Object.keys(d.gab).forEach(function (k) { if ((m.gab[k] || "") !== (d.gab[k] || "")) g[k] = m.gab[k]; });
     if (Object.keys(g).length) o.g = g;
     var e = {};
     Object.keys(d.eul).forEach(function (k) { if ((m.eul[k] || "") !== (d.eul[k] || "")) e[k] = m.eul[k]; });
     if (Object.keys(e).length) o.e = e;
-    if (JSON.stringify(m.clauses) !== JSON.stringify(d.clauses)) o.cl = m.clauses;
-    if (JSON.stringify(m.notices) !== JSON.stringify(d.notices)) o.nt = m.notices;
+    if (!same(m.clauses, d.clauses)) o.cl = m.clauses;
+    if (!same(m.notices, d.notices)) o.nt = m.notices;
     if (m.special) o.sp = m.special;
     if (m.cid) o.cid = m.cid;
     return o;
