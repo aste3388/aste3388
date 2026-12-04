@@ -536,6 +536,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
   .footer__inner { grid-template-columns: 1fr 1fr; }
   .footer__legal { grid-column: 1 / -1; }
 }
+@media (max-width: 480px) {
+  .header__badge { display: none; }
+  .header__account { max-width: 132px; }
+  .header__inner { gap: 8px; }
+}
 @media (max-width: 760px) {
   :root { --pad: 18px; --bar-h: 82px; }
   body { font-size: 15px; }
