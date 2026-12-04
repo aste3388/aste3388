@@ -118,13 +118,13 @@ https://aste3388.github.io/aste3388/signpass/?c=<base64url(JSON)>
 브라우저 콘솔에서 만들 수도 있습니다.
 
 ```js
-const link = SP.links.forPayload(SP.utils.decodeContract(SP.utils.encodeContract({
+const link = SP.links.forPayload({
   title: "아성투에버 통합 마케팅 대행 계약서",
   phone: "010-0000-0000", site: "예: (주)샘플푸드",
   period: "2026. 12. 01 ~ 2026. 12. 31", amount: "1500000",
   gab: { name: "예: (주)샘플푸드", ceo: "홍길동", email: "sample@example.com" },
   special: "광고 예산 월 50만 원"
-})));
+});
 console.log(link);
 ```
 

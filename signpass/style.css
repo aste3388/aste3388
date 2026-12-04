@@ -562,9 +562,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
   .homecard { padding: 20px 18px; border-radius: 16px; }
   .grid2 { grid-template-columns: 1fr; gap: 12px; }
   .stepper { grid-template-columns: repeat(5, auto); gap: 4px; margin-bottom: 14px; }
-  .stepper__item { justify-content: center; padding: 8px 6px; border-radius: 9px; }
-  .stepper__label { display: none; }
-  .stepper__item.is-active .stepper__label { display: inline; font-size: 11px; }
+  .stepper__item { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px 7px; border-radius: 9px; text-align: center; }
+  .stepper__num { width: 20px; height: 20px; font-size: 9.5px; }
+  .stepper__label { display: block; font-size: 9.5px; letter-spacing: -.03em; font-weight: 600; }
+  .stepper__item.is-active .stepper__label { font-size: 9.5px; }
   .panel__desc { font-size: 13px; }
   .doc { border-radius: 14px; }
   .doc__head { padding: 22px 18px 16px; }
