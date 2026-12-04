@@ -43,8 +43,11 @@
     return parts.year + ". " + parts.month + ". " + parts.day + ". " + p(parts.hour) + ":" + p(parts.minute) + ":" + p(parts.second);
   }
   function kstDate(ms) {
-    var s = kst(ms || Date.now());
-    return s.slice(0, s.indexOf(".", s.indexOf(".", 0) + 1) + 1);
+    var d = new Date(ms || Date.now());
+    var f = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
+    var parts = {};
+    f.formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
+    return parts.year + ". " + parts.month + ". " + parts.day + ".";
   }
   function kstShort(ms) {
     var s = kst(ms);

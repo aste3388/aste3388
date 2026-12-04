@@ -150,7 +150,7 @@
       "[연락처]": m.gab && m.gab.tel ? m.gab.tel : "",
       "[이메일]": m.gab && m.gab.email ? m.gab.email : "",
       "[계약기간]": m.period || "",
-      "[계약금액]": m.amount || ""
+      "[계약금액]": amountText(m.amount)
     };
     return String(text).replace(/\[(상호명|대표자명|사업자번호|주소|연락처|이메일|계약기간|계약금액)\]/g, function (k) { return map[k] != null ? map[k] : k; });
   }
