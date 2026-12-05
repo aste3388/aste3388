@@ -521,6 +521,10 @@ button{font-family:inherit}
   .ft__brand img{height:26px}
   .done__acct b{font-size:18px}
 }
+@media (max-width:560px){
+  .trust__in{grid-template-columns:1fr}
+  .trust__i{padding:20px 18px}
+}
 @media (max-width:420px){
   .brand__txt strong{font-size:15px}
   .brand__symbol{width:30px;height:30px}
