@@ -104,10 +104,14 @@ em{font-style:normal}
 }
 .brand__txt{display:flex;flex-direction:column;line-height:1.25}
 .brand__txt strong{font-family:var(--serif);font-size:16.5px;color:var(--navy);letter-spacing:.02em}
-/* ---------- 아성투에버 공식 로고 ---------- */
-.brand__logo{height:30px;width:auto;display:block}
-.brand__div{width:1px;height:24px;background:var(--line);margin:0 2px}
-.ft__logomark{height:34px;width:auto;display:block;margin-bottom:14px}
+/* ---------- 브랜드 로고 (장마키 심볼 + 아성투에버) ---------- */
+.brand{gap:11px}
+.brand__symbol{width:34px;height:34px;display:block;flex:0 0 auto}
+.brand__div{width:1px;height:24px;background:var(--line);margin:0 4px}
+.brand__company{height:20px;width:auto;display:block;opacity:.92}
+.ft__logomark{height:30px;width:auto;display:block;margin-bottom:16px}
+.ft__name{display:flex;align-items:center;gap:9px}
+.ft__symbol{width:24px;height:24px;display:block}
 
 .brand__txt em{font-style:normal;font-size:9px;letter-spacing:.24em;color:var(--muted-2);margin-top:2px}
 .nav{display:flex;gap:28px}
@@ -651,8 +655,8 @@ em{font-style:normal}
   html{scroll-padding-top:70px}
   .topbar{display:none}
   .hd__in{height:62px}
-  .brand__logo{height:26px}
-  .brand__div{height:20px}
+  .brand__symbol{width:28px;height:28px}
+  .brand__company,.brand__div{display:none}
   .brand__txt strong{font-size:14.5px}
   .brand__txt em{font-size:8px;letter-spacing:.2em}
   .hd__act .btn{display:none}
