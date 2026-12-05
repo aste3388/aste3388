@@ -460,7 +460,8 @@ button{font-family:inherit}
 .modal__body .frm__row{gap:12px}
 .modal__alt{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
 .modal__alt a{color:var(--green);font-weight:700;display:inline-flex;align-items:center;gap:6px}
-.modal__done{text-align:center;padding:10px 4px}
+.modal__done{display:none;text-align:center;padding:10px 4px}
+.modal__done.is-on{display:block}
 .modal__done .done__mark{margin-bottom:12px}
 .modal__done h4{font-size:17px}
 .modal__done p{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.7}
