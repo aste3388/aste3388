@@ -503,6 +503,7 @@ button{font-family:inherit}
   .tabs{top:66px}
   .cartbtn__t{display:none}
   .cartbtn{padding:9px 11px}
+  .hd__act .btn{display:none}
   .grid,.grid--4{grid-template-columns:1fr;gap:16px}
   .card__media img,.tile{aspect-ratio:16/9}
   .flow{grid-template-columns:1fr}
