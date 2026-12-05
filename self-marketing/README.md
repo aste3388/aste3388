@@ -15,7 +15,15 @@
 | `style.css` | 디자인(네이비·크림·골드, 명조 헤드라인). 수정 시 `index.html`의 `style.css?v=` 값도 함께 올릴 것(캐시) |
 | `app.js` | 스크롤 등장, 모바일 메뉴, 신청 폼 전송 |
 | `assets/fonts/` | Pretendard(본문), Noto Serif KR(제목) 서브셋 woff2 |
-| `assets/og.png`, `assets/favicon.png` | 공유 카드 이미지, 파비콘 |
+| `assets/og.png`, `assets/favicon.png` | 공유 카드 이미지, 파비콘 (화이트·딥그린·버건디, `make_og.py`로 재생성) |
+| `assets/jangsa-symbol.png` | 장마키 심볼(딥그린 나무 + 버건디 마스터키 열쇠구멍) — 헤더·푸터 |
+| `assets/logo-a2.png` | 아성투에버 정식 A2 로고(드라이브 원본 가로형) — 헤더·푸터 공동 표기 |
+
+## 브랜드 컬러 (2026-12-05 확정)
+
+- 바탕 `#FFFFFF` / `#F7F8F7` · 본문 `#111827`
+- 메인 **딥 그린** `#1B4332`(강조 `#214E34`) · 포인트 **버건디** `#8C1D40`(딥 `#7A1F2B`)
+- CSS 변수: `--navy`(딥그린), `--gold`(버건디), `--gold-d`, `--gold-bg`, `--green-soft` 등 `:root`에서 일괄 변경
 
 ## 섹션 구조 (2026-12-05 최종)
 
