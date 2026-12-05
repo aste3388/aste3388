@@ -1645,11 +1645,107 @@
       setTimeout(function () {
         renderOrderSplit();
         syncRightBankBox();
+        syncShippingAndPack();
         loadGuestProfile();
       }, 30);
     });
   }
 
+
+
+
+  var iceQty = 2;
+  function getBoxFeeByKg(kg) {
+    if (kg <= 3) return 600;
+    if (kg <= 5) return 880;
+    if (kg <= 10) return 1760;
+    if (kg <= 15) return 2035;
+    return 3300;
+  }
+  function parseItemKg(item) {
+    if (!item || !item.spec) return 10;
+    var m = String(item.spec).match(/(\d+(?:\.\d+)?)\s*kg/i);
+    return m ? parseFloat(m[1]) : 10;
+  }
+  function syncIcePackUI() {
+    var boxSum = 0;
+    var maxKg = 0;
+    state.cart.forEach(function (c) {
+      var it = CARDS[c.id];
+      if (!it || it.cat !== 'fnb') return;
+      var kg = parseItemKg(it);
+      if (kg > maxKg) maxKg = kg;
+      boxSum += getBoxFeeByKg(kg) * c.qty;
+    });
+    if ($('#iceboxFee')) $('#iceboxFee').textContent = '+' + won(boxSum);
+    if ($('#iceQtyVal')) $('#iceQtyVal').textContent = iceQty + '개';
+    if ($('#iceQtyFee')) $('#iceQtyFee').textContent = '(+' + won(iceQty * 100) + ')';
+    var rec = $('#iceRecommend');
+    if (rec && maxKg > 0) {
+      var sCnt = maxKg <= 2 ? 5 : (maxKg <= 5 ? 8 : 10);
+      var wCnt = maxKg <= 2 ? 2 : (maxKg <= 5 ? 4 : 5);
+      rec.textContent = '권장 수량 (' + maxKg + 'kg 박스 기준): 여름 ' + sCnt + '개(' + won(sCnt * 100) + ') / 겨울 ' + wCnt + '개(' + won(wCnt * 100) + ') · 냉동 수산물 필수 적용';
+    }
+  }
+  if ($('#iceMinus')) $('#iceMinus').addEventListener('click', function () { if (iceQty > 1) { iceQty--; syncIcePackUI(); } });
+  if ($('#icePlus')) $('#icePlus').addEventListener('click', function () { iceQty++; syncIcePackUI(); });
+
+
+  function getShipFeeByKg(kg) {
+    if (kg < 3) return 2100;
+    if (kg <= 7) return 2350;
+    if (kg <= 10) return 2650;
+    if (kg <= 15) return 4100;
+    return 4400;
+  }
+  function updateOrderSummaryTotals() {
+    var boxSum = 0, iceSum = 0, shipSum = 0, prodSum = 0;
+    state.cart.forEach(function (c) {
+      var it = CARDS[c.id];
+      if (!it) return;
+      if (it.price !== null) prodSum += it.price * c.qty;
+      if (it.cat === 'fnb') {
+        var kg = parseItemKg(it);
+        if (isColdFood(it)) {
+          var iceCnt = kg <= 2 ? 2 : (kg <= 5 ? 4 : 5);
+          boxSum += getBoxFeeByKg(kg) * c.qty;
+          iceSum += (iceCnt * 100) * c.qty;
+        }
+        shipSum += getShipFeeByKg(kg) * c.qty;
+      }
+    });
+    var packTotal = boxSum + iceSum + shipSum;
+    var grandTotal = prodSum + packTotal;
+    if ($('#feeBox')) $('#feeBox').textContent = '+' + won(boxSum);
+    if ($('#feeIce')) $('#feeIce').textContent = '+' + won(iceSum);
+    if ($('#feeShip')) $('#feeShip').textContent = '+' + won(shipSum);
+    if ($('#feePackTotal')) $('#feePackTotal').textContent = '+' + won(packTotal);
+    var sumEl = document.querySelector('#orderTotal, .sum__total strong, .order__sum strong');
+    if (sumEl && prodSum > 0) sumEl.textContent = won(grandTotal);
+  }
+
+
+  function isColdFood(item) {
+    if (!item || item.cat !== 'fnb') return false;
+    // 소스류·카페(원두/시럽 등 상온)는 상온 배송(택배비만), 수산·축산·농산·밀키트·베이커리는 냉동/보냉
+    return item.sub !== '소스류' && item.sub !== '카페';
+  }
+
+  function syncShippingAndPack() {
+    var hasFood = state.cart.some(function (c) {
+      var it = CARDS[c.id];
+      return it && it.cat === 'fnb';
+    });
+    var hasCold = state.cart.some(function (c) {
+      var it = CARDS[c.id];
+      return isColdFood(it);
+    });
+    var addrWrap = $('#addrWrap');
+    var packBox = $('#packBox');
+    if (addrWrap) addrWrap.hidden = !hasFood;
+    if (packBox) packBox.hidden = !hasCold;
+    if (hasFood) { syncIcePackUI(); updateOrderSummaryTotals(); }
+  }
 
   function syncRightBankBox() {
     var box = document.querySelector('.bankbox');
@@ -1692,6 +1788,24 @@
           }));
         }
       } catch (e) {}
+    });
+  }
+
+
+  var btnFindAddr = $('#btnFindAddr');
+  if (btnFindAddr) {
+    btnFindAddr.addEventListener('click', function () {
+      if (window.daum && window.daum.Postcode) {
+        new window.daum.Postcode({
+          oncomplete: function (data) {
+            if ($('#o-zip')) $('#o-zip').value = data.zonecode || '';
+            if ($('#o-addr')) $('#o-addr').value = data.roadAddress || data.jibunAddress || '';
+            if ($('#o-addr2')) $('#o-addr2').focus();
+          }
+        }).open();
+      } else {
+        toast('주소 검색 모듈을 불러오는 중입니다. 잠시 후 다시 눌러 주세요.');
+      }
     });
   }
 

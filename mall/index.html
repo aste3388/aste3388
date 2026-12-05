@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://aste3388.github.io/aste3388/mall/" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="style.css?v=20261205n" />
+<link rel="stylesheet" href="style.css?v=20261206a" />
 </head>
 <body>
 
@@ -775,8 +775,7 @@
               </div>
               <button type="button" class="btn btn--ghost btn--sm" id="ordSwitchAuth">Google 로그인</button>
             </div>
-
-            <div class="ord-split" id="ordTaxSplit"></div>
+<div class="ord-split" id="ordTaxSplit"></div>
 
             <div class="frm__row">
               <div class="f">
@@ -790,9 +789,37 @@
             </div>
 
             <div class="f" id="addrWrap">
-              <label for="o-addr">배송지 주소 <span class="req" id="addrReq">*</span></label>
-              <input type="text" id="o-addr" name="addr" placeholder="예) 경기도 안산시 단원구 엠티브이19로 12, 105동 1810호" />
-              <small id="addrHint">F&amp;B · 실물 상품 수령 주소를 입력해 주세요. (교육·패스 전용 주문은 생략 가능)</small>
+              <label for="o-zip">배송지 주소 <span class="req" id="addrReq">*</span></label>
+              <div class="addr-ziprow">
+                <input type="text" id="o-zip" name="zip" readonly placeholder="우편번호" />
+                <button type="button" class="btn btn--green addr-findbtn" id="btnFindAddr">주소 검색</button>
+              </div>
+              <input type="text" id="o-addr" name="addr" readonly placeholder="주소 검색 버튼을 눌러 도로명 주소를 선택해 주세요" style="margin-top:6px" />
+              <input type="text" id="o-addr2" name="addr2" placeholder="상세 주소 입력 (예: 105동 1810호, 매장명)" style="margin-top:6px" />
+              <small id="addrHint">카카오(다음) 도로명 주소 검색과 연동되어 정확한 주소만 입력됩니다.</small>
+            </div>
+
+            <div class="taxbox" id="packBox" hidden>
+              <span class="flab" style="margin-bottom:8px;display:block">물류 · 보냉 포장 비용 (규격별 자동 계산 · 별도 부과)</span>
+              <div class="pack-lines">
+                <div class="pack-line">
+                  <span id="lblBox">스티로폼 아이스박스 (10kg 규격)</span>
+                  <strong id="feeBox">+1,760원</strong>
+                </div>
+                <div class="pack-line">
+                  <span id="lblIce">보냉 아이스팩 (5개 × 100원)</span>
+                  <strong id="feeIce">+500원</strong>
+                </div>
+                <div class="pack-line">
+                  <span id="lblShip">냉동 택배비 (8~10kg 기준)</span>
+                  <strong id="feeShip">+2,650원</strong>
+                </div>
+                <div class="pack-line pack-line--sum">
+                  <span>물류 · 포장비 합계</span>
+                  <strong id="feePackTotal">+4,910원</strong>
+                </div>
+              </div>
+              <small style="margin-top:6px;display:block" id="iceRecommend">권장 보냉 기준: 10kg 박스 겨울 5개(500원) / 여름 10개(1,000원) · 냉동 수산물 필수 적용</small>
             </div>
 
             <div class="f">
@@ -968,35 +995,52 @@
 </div>
 
 <!-- ============ 푸터 (기업 정보 · 이메일 · Contact Us) ============ -->
-<footer class="ft" id="contact">
-  <div class="wrap ft__grid">
-    <div class="ft__corp">
-      <div class="ft__brand">
-        <img src="assets/jangsa-symbol.webp" alt="" width="28" height="28" />
-        <strong>장사 마스터키 자사몰 · 유한회사 아성투에버 · 아성투에버 무역</strong>
+<footer class="ftr" id="footer">
+    <div class="ftr__wrap">
+      <div class="ftr__top">
+        <div class="ftr__brand">
+          <span class="ftr__logo">장사 마스터키 자사몰</span>
+          <span class="ftr__sub">Beyond Commerce, Building Together</span>
+        </div>
+        <nav class="ftr__nav" aria-label="고객 지원 및 약관">
+          <a href="#terms" id="openTermsLink">이용약관</a>
+          <a href="#privacy" id="openPrivacyLink"><strong>개인정보처리방침</strong></a>
+          <a href="../self-marketing/">공식 안내</a>
+          <a href="mailto:aste3388@gmail.com?subject=[장사 마스터키 자사몰] 제안 및 업무협약 문의" class="ftr__cta">제안 · 업무협약 문의</a>
+        </nav>
       </div>
-      <ul class="ft__meta">
-        <li><b>법인 · 과세</b> 유한회사 아성투에버 (교육 · 마스터 패스 · 소스 · 밀키트 · 카페 · 베이커리)</li>
-        <li><b>개인 · 면세</b> 아성투에버 무역 (농 · 축 · 수산물 원물 · 수출입 유통)</li>
-        <li><b>대표자</b> 한성욱</li>
-        <li><b>소재지</b> 경기도 안산시 단원구 엠티브이19로 12</li>
-        <li><b>이메일</b> <a href="mailto:aste3388@gmail.com">aste3388@gmail.com</a></li>
-        <li><b>고객센터</b> 031 - ____ - ____ (개통 준비 중)</li>
-      </ul>
-      <p class="ft__copy">© 2026 ASUNG TWOEVER Co., Ltd. All rights reserved.</p>
-    </div>
 
-    <div class="ft__contact">
-      <span class="ft__eyebrow">CONTACT US</span>
-      <h3>제안사항 · 업무 협약 · B2B 입점 문의</h3>
-      <p>프랜차이즈 물류 제휴, 식자재·OEM 납품 제안, 기업·단체 교육 협약 등 어떤 제안이든 편하게 남겨 주세요.</p>
-      <div class="ft__btns">
-        <button class="btn btn--wine" type="button" data-open-talk>💬 자사몰 톡으로 바로 문의</button>
-        <a class="btn btn--green" href="mailto:aste3388@gmail.com?subject=%5B%EC%9E%A5%EC%82%AC%20%EB%A7%88%EC%8A%A4%ED%84%B0%ED%82%A4%20%EC%9E%90%EC%82%AC%EB%AA%B0%5D%20%EC%A0%9C%EC%95%88%20%EB%B0%8F%20%EC%97%85%EB%AC%B4%20%ED%98%91%EC%95%BD%20%EB%AC%B8%EC%9D%98">이메일 (aste3388@gmail.com)</a>
+      <div class="ftr__entities">
+        <div class="ftr__entity">
+          <div class="ftr__badge">법인 · 과세</div>
+          <h4>유한회사 아성투에버</h4>
+          <dl class="ftr__dl">
+            <div><dt>대표이사</dt><dd>한성욱</dd></div>
+            <div><dt>사업자번호</dt><dd>769-81-00734</dd></div>
+            <div><dt>법인번호</dt><dd>110114-0215291</dd></div>
+            <div class="ftr__full"><dt>소재지</dt><dd>인천광역시 연수구 컨벤시아대로 165, 26층 브이514호 (송도동, 포스코타워-송도)</dd></div>
+          </dl>
+        </div>
+
+        <div class="ftr__entity">
+          <div class="ftr__badge ftr__badge--wine">개인 · 면세</div>
+          <h4>아성투에버 무역</h4>
+          <dl class="ftr__dl">
+            <div><dt>대표자</dt><dd>한성욱</dd></div>
+            <div><dt>사업자번호</dt><dd>413-20-02352</dd></div>
+            <div><dt>통신판매업</dt><dd>제 2026-인천연수구-2995 호</dd></div>
+            <div><dt>정보책임자</dt><dd>한성욱</dd></div>
+            <div class="ftr__full"><dt>소재지</dt><dd>인천광역시 연수구 하모니로178번길 22, 7층 707-차5호 (송도동)</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="ftr__bottom">
+        <span>© 2026 ASUNGTWOEVER · JANGSA MASTERKEY MALL. All rights reserved.</span>
+        <span>고객센터 031- (개통 준비 중 · 실시간 자체 톡) · <a href="mailto:aste3388@gmail.com">aste3388@gmail.com</a></span>
       </div>
     </div>
-  </div>
-</footer>
+  </footer>
 
 <!-- ============ 장바구니 드로어 ============ -->
 <div class="overlay" id="overlay"></div>
@@ -1204,6 +1248,7 @@
   </form>
 </section>
 
-<script src="app.js?v=20261205e"></script>
+<script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script src="app.js?v=20261206a"></script>
 </body>
 </html>
