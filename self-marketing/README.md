@@ -1,6 +1,6 @@
 # 장사 마스터키 · 셀프 마케팅 아카데미 랜딩페이지
 
-소기업·소상공인 대상 셀프 마케팅 교육(입문 특강 / 정규 3주 6회 / VIP 전담 대행)의 세일즈 랜딩페이지.
+소기업·소상공인 대상 셀프 마케팅 교육(원데이 입문 90분 / 정규 2일 6시간 / VIP 전담 대행)의 세일즈 랜딩페이지.
 정적 페이지이며 GitHub Pages의 `gh-pages` 브랜치에서 `self-marketing/` 폴더로 배포된다.
 
 - 공개 주소: https://aste3388.github.io/aste3388/self-marketing/
@@ -39,7 +39,7 @@
 
 - 슬로건·요약: `index.html`의 `.hero__h1`, `.hero__slogan`, `.hero__sum`
 - 수강료: `index.html`의 `#price` 섹션 (`49,000 / 490,000 / 월 150만`)
-- 커리큘럼: `index.html`의 `.curri` 6개 행
+- 커리큘럼: `index.html`의 `.curri` (`.curri__grp` 블록 3개 + `.curri__row` 9개 행)
 - 업종 목록: `index.html`의 `#f-industry` option과 위 설문지의 업종 문항을 **같이** 수정
 
 ## 배포
