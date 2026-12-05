@@ -562,7 +562,7 @@ em{font-style:normal}
 .tlbar span{
   display:flex;align-items:center;justify-content:center;height:34px;
   background:rgba(198,164,106,.18);border-top:2px solid var(--gold);
-  font-family:var(--serif);font-size:11.5px;color:var(--gold-l);letter-spacing:.02em;
+  font-family:var(--serif);font-size:11.5px;color:rgba(246,241,230,.82);letter-spacing:.02em;
 }
 .tlbar span:nth-child(2){background:rgba(198,164,106,.26)}
 .tlbar span:nth-child(3){background:rgba(198,164,106,.34)}
@@ -637,14 +637,16 @@ em{font-style:normal}
 .perk__d strong{color:#F6F1E6}
 .perk__d--sub{margin-top:8px;font-size:13px;color:rgba(243,239,230,.48)}
 
-/* 정규 과정 (크림 배경일 때) */
-.regular .perk{background:var(--cream-2);border-color:var(--line);border-left:3px solid var(--gold)}
-.regular .perk__tag{color:var(--gold-d)}
-.regular .perk__t{color:var(--navy)}
-.regular .perk__t strong{color:#8C6B34}
-.regular .perk__d{color:var(--muted)}
-.regular .perk__d strong{color:var(--navy)}
-.regular .perk__d--sub{color:#8E8778}
+/* 크림 배경 위의 특전 박스 */
+.perk--cream{
+  background:var(--cream-2);border-color:var(--line);border-left:3px solid var(--gold);
+}
+.perk--cream .perk__tag{color:var(--gold-d)}
+.perk--cream .perk__t{color:var(--navy)}
+.perk--cream .perk__t strong{color:#8C6B34}
+.perk--cream .perk__d{color:var(--muted)}
+.perk--cream .perk__d strong{color:var(--navy)}
+.perk--cream .perk__d--sub{color:#8E8778}
 
 /* ---------- 정규 과정 레이아웃 ---------- */
 .regular{
