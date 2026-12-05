@@ -94,7 +94,7 @@
 
   function fail(msg) {
     if (err) err.textContent = msg;
-    if (btn) { btn.disabled = false; btn.textContent = '상담 신청 완료하기'; }
+    if (btn) { btn.disabled = false; btn.textContent = '수강 신청 완료하기'; }
   }
 
   function digits(s) { return (s || '').replace(/[^0-9]/g, ''); }
@@ -172,7 +172,7 @@
         form.hidden = false;
         form.reset();
         if (err) err.textContent = '';
-        if (btn) { btn.disabled = false; btn.textContent = '상담 신청 완료하기'; }
+        if (btn) { btn.disabled = false; btn.textContent = '수강 신청 완료하기'; }
       }
     });
   }
