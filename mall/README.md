@@ -16,8 +16,8 @@
 | `style.css` | 디자인 토큰·레이아웃 (WHITE / 딥그린 `#1B4332` / 버건디 `#8C1D40`) |
 | `app.js` | 카테고리 탭, 장바구니(localStorage), 주문 폼 전송, 문의 모달 |
 | `assets/fonts/` | Pretendard 3종 + 명조 서브셋 woff2 |
-| `assets/logo-a2.png` | 아성투에버 정식 A2 로고 (헤더) |
-| `assets/jangsa-symbol.png` | 장마키 심볼 (헤더·푸터) |
+| `assets/logo-a2.webp` | 아성투에버 정식 A2 로고 (헤더) |
+| `assets/jangsa-symbol.webp` | 장마키 심볼 (헤더·푸터) |
 | `assets/og.png` | 공유 카드 이미지 |
 | `assets/img/*.webp` | 수산물 카드 사진 (760px, 웹프 변환) |
 
