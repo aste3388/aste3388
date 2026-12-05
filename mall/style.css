@@ -85,6 +85,7 @@ button{font-family:inherit}
 .topbar p{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#C9D9CE}
 .topbar strong{color:#fff;font-weight:600}
 .topbar .dot{width:4px;height:4px;border-radius:50%;background:#7C9A86;display:inline-block}
+.topbar__sub{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;color:#C9D9CE}
 .topbar a{display:inline-flex;align-items:center;gap:7px;color:#fff;font-weight:600;white-space:nowrap}
 .topbar a:hover{color:#D9E7DE}
 
@@ -119,7 +120,7 @@ button{font-family:inherit}
 .cartbtn__n[hidden]{display:none}
 
 .burger{display:none;width:42px;height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;padding:0;align-items:center;justify-content:center}
-.burger span{display:block;width:17px;height:1.6px;background:var(--ink-2);margin:3px auto;transition:transform .2s,opacity .2s}
+.burger span{display:block;flex:0 0 17px;width:17px;height:2px;background:var(--ink-2);margin:2.5px auto;transition:transform .2s,opacity .2s}
 .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(4.6px) rotate(45deg)}
 .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
 .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-4.6px) rotate(-45deg)}
@@ -495,6 +496,7 @@ button{font-family:inherit}
   .wrap{padding:0 18px}
   .topbar .wrap{min-height:36px;font-size:11.5px;gap:8px}
   .topbar p{font-size:11.5px}
+  .topbar__sub{display:none}
   .topbar .dot{display:none}
   .hd__in{min-height:66px}
   .mnav{top:66px}
