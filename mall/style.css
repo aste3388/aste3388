@@ -421,7 +421,7 @@ button{font-family:inherit}
 .ft__top{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap;padding-bottom:30px;border-bottom:1px solid rgba(255,255,255,.12)}
 .ft__brand{display:flex;align-items:center;gap:14px}
 .ft__brand img{height:30px;width:auto}
-.ft__brand .ft__sym{height:42px;width:42px;object-fit:contain}
+.ft__brand .ft__sym{height:46px;width:46px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
 .ft__brand strong{display:block;color:#fff;font-size:16px;letter-spacing:-.03em}
 .ft__brand span{display:block;font-size:11px;letter-spacing:.16em;color:#7C9A86;margin-top:3px}
 .ft__links{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
