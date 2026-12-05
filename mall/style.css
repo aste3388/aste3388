@@ -119,7 +119,7 @@ button{font-family:inherit}
 }
 .cartbtn__n[hidden]{display:none}
 
-.burger{display:none;width:42px;height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;padding:0;align-items:center;justify-content:center}
+.burger{display:none;width:42px;height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;padding:0;flex-direction:column;align-items:center;justify-content:center}
 .burger span{display:block;flex:0 0 17px;width:17px;height:2px;background:var(--ink-2);margin:2.5px auto;transition:transform .2s,opacity .2s}
 .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(4.6px) rotate(45deg)}
 .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
