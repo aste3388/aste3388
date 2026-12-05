@@ -3,32 +3,40 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>아성투에버 몰 | 교육 · 패스 · 수산물 · 식자재</title>
+<title>장사 마스터키 자사몰 | 교육 · 패스 · F&amp;B</title>
 <meta name="description" content="장마키 셀프 마케팅 원데이 49,000원·정규 4일 990,000원, 10대 마스터 패스 월 150,000원, 프리미엄 수산물·업소용 벌크 수산·식자재까지. 무통장 계좌이체 전용, 세금계산서 발행." />
 <meta name="theme-color" content="#1B4332" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="아성투에버 몰 | 교육 · 패스 · 수산물 · 식자재" />
+<meta property="og:title" content="장사 마스터키 자사몰 | 교육 · 패스 · F&amp;B" />
 <meta property="og:description" content="원데이 49,000원 · 정규 4일 990,000원 · 10대 마스터 패스 월 150,000원. 계좌이체 전용, 세금계산서 발행." />
 <meta property="og:image" content="https://aste3388.github.io/aste3388/mall/assets/og.png" />
 <meta property="og:url" content="https://aste3388.github.io/aste3388/mall/" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="style.css?v=20261205l" />
+<link rel="stylesheet" href="style.css?v=20261205n" />
 </head>
 <body>
 
 <!-- ============ 헤더 ============ -->
 <header class="hd" id="hd">
   <div class="wrap hd__in">
-    <a class="brand" href="#top" aria-label="아성투에버 몰 홈">
+    <div class="hd__left">
+      <button class="navbtn" id="navOpen" type="button" aria-label="카테고리 메뉴 열기" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>카테고리</span>
+      </button>
+      <a class="brand" href="#top" aria-label="장사 마스터키 자사몰 홈">
       <img class="brand__symbol" src="assets/jangsa-symbol.webp" alt="" aria-hidden="true" width="320" height="320" />
-      <strong class="brand__name">아성투에버 몰</strong>
-      <span class="brand__x" aria-hidden="true">×</span>
-      <span class="brand__sub">장마키</span>
-    </a>
+      <span class="brand__txt">
+        <strong class="brand__name">장사 마스터키 <span class="brand__mall">자사몰</span></strong>
+        <em class="brand__eng">JANGMAKI MASTERKEY MALL</em>
+      </span>
+      </a>
+    </div>
 
     <div class="hd__act">
-      <a class="hd__tel" href="tel:01028292837">010-2829-2837</a>
+      <span class="hd__motto">Beyond Commerce, Building Together</span>
+      <button class="authbtn" id="authOpen" type="button">👤 로그인</button>
       <button class="cartbtn" id="cartOpen" type="button" aria-label="장바구니 열기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7V5.6A3 3 0 0 1 12 3a3 3 0 0 1 3 2.6V7"/></svg>
         <span class="cartbtn__t">장바구니</span>
@@ -38,21 +46,244 @@
   </div>
 </header>
 
-<!-- ============ 카테고리 탭 ============ -->
-<div class="tabs" id="top">
-  <div class="wrap">
-    <div class="tabs__scroll" role="tablist" aria-label="상품 카테고리">
-      <button class="tab is-on" type="button" role="tab" data-tab="all" aria-selected="true">전체 <em>29</em></button>
-      <button class="tab" type="button" role="tab" data-tab="edu" aria-selected="false">아카데미·교육 <em>2</em></button>
-      <button class="tab" type="button" role="tab" data-tab="pass" aria-selected="false">10대 마스터 패스 <em>12</em></button>
-      <button class="tab" type="button" role="tab" data-tab="sea" aria-selected="false">프리미엄 수산물 <em>5</em></button>
-      <button class="tab" type="button" role="tab" data-tab="bulk" aria-selected="false">업소용 벌크 수산 <em>7</em></button>
-      <button class="tab" type="button" role="tab" data-tab="food" aria-selected="false">식자재·음료·소스 <em>3</em></button>
+
+<!-- ============ 상시 입금 계좌 바 ============ -->
+<div class="acctbar" aria-label="입금 계좌 안내">
+  <div class="wrap acctbar__in">
+    <div class="acctbar__item">
+      <span class="acctbar__tag">법인 · 과세</span>
+      <strong>NH농협 355-0053-2515-23</strong>
+      <span>유한회사 아성투에버</span>
     </div>
+    <span class="acctbar__sep" aria-hidden="true">|</span>
+    <div class="acctbar__item">
+      <span class="acctbar__tag is-wine">개인 · 면세</span>
+      <strong>신협 132-100-980257</strong>
+      <span>아성투에버 무역 (예금주 한성욱)</span>
+    </div>
+    <span class="acctbar__tax">세금계산서 · 매월 1일~말일 매출 → <b>익월 5일 일괄 발행</b></span>
   </div>
 </div>
 
-<main>
+<!-- ============ 모바일 퀵 카테고리 ============ -->
+<nav class="mnav" id="top" aria-label="모바일 빠른 카테고리">
+  <div class="mnav__scroll">
+    <button class="mchip is-on" type="button" data-nav="notice">공지사항</button>
+    <button class="mchip" type="button" data-nav="about">기업 소개</button>
+    <button class="mchip" type="button" data-nav="edu">교육</button>
+    <button class="mchip" type="button" data-nav="fnb">F&amp;B</button>
+    <button class="mchip" type="button" data-nav="pass">마스터 패스</button>
+  </div>
+</nav>
+
+<div class="side-dim" id="sideDim" hidden></div>
+
+<div class="wrap mall">
+  <!-- ============ 좌측 대분류 · 소분류 사이드바 ============ -->
+  <aside class="side" id="side" aria-label="자사몰 카테고리">
+    <div class="side__hd">
+      <strong>전체 메뉴</strong>
+      <button class="side__x" id="sideClose" type="button" aria-label="메뉴 닫기">✕</button>
+    </div>
+
+    <div class="side__body">
+      <!-- 최상단 소개/공지 -->
+      <div class="side__top">
+        <button class="slink" type="button" data-nav="about">
+          <span>장사 마스터키 · 기업 소개</span>
+          <em class="sbadge">소개</em>
+        </button>
+        <button class="slink is-on" type="button" data-nav="notice">
+          <span>공지사항</span>
+          <em class="sbadge sbadge--wine">NEW</em>
+        </button>
+      </div>
+
+      <!-- 대분류 1: 교육 -->
+      <div class="sgroup is-open" data-group-box="edu">
+        <div class="sgroup__hd">
+          <button class="sgroup__go" type="button" data-nav="edu">
+            <span class="sgroup__k">교육</span>
+            <em class="sgroup__cnt">2</em>
+          </button>
+          <button class="sgroup__tog" type="button" aria-label="교육 소분류 접기/펼치기" aria-expanded="true">▾</button>
+        </div>
+        <div class="sgroup__sub">
+          <button class="ssub" type="button" data-nav="sub:edu-academy">아카데미 <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:edu-monthly">월간 특강 <em>1</em></button>
+        </div>
+      </div>
+
+      <!-- 대분류 2: F&B -->
+      <div class="sgroup is-open" data-group-box="fnb">
+        <div class="sgroup__hd">
+          <button class="sgroup__go" type="button" data-nav="fnb">
+            <span class="sgroup__k">F&amp;B</span>
+            <em class="sgroup__cnt">18</em>
+          </button>
+          <button class="sgroup__tog" type="button" aria-label="F&B 소분류 접기/펼치기" aria-expanded="true">▾</button>
+        </div>
+        <div class="sgroup__sub">
+          <button class="ssub" type="button" data-nav="sub:fnb-sea">수산물 <em>10</em></button>
+          <button class="ssub" type="button" data-nav="sub:fnb-meat">축산물 <em>2</em></button>
+          <button class="ssub" type="button" data-nav="sub:fnb-agri">농산물 <em>2</em></button>
+          <button class="ssub" type="button" data-nav="sub:fnb-sauce">소스류 <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:fnb-mealkit">밀키트 <em>2</em></button>
+          <button class="ssub" type="button" data-nav="sub:fnb-cafe">카페 <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:fnb-bakery">베이커리 <em>1</em></button>
+        </div>
+      </div>
+
+      <!-- 대분류 3: 마스터 패스 -->
+      <div class="sgroup is-open" data-group-box="pass">
+        <div class="sgroup__hd">
+          <button class="sgroup__go" type="button" data-nav="pass">
+            <span class="sgroup__k">마스터 패스</span>
+            <em class="sgroup__cnt">12</em>
+          </button>
+          <button class="sgroup__tog" type="button" aria-label="마스터 패스 소분류 접기/펼치기" aria-expanded="true">▾</button>
+        </div>
+        <div class="sgroup__sub">
+          <button class="ssub" type="button" data-nav="sub:pass-all">올인원 · 수료생 특전 <em>2</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-biz">비즈패스 BizPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-rank">랭킹패스 RankingPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-local">로컬패스 LocalPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-check">체크패스 CheckPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-walk">워킹패스 WorkingPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-insu">인슈패스 InsurePass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-art">아트패스 ArtPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-sign">싸인패스 SignPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-music">뮤직패스 MusicPass <em>1</em></button>
+          <button class="ssub" type="button" data-nav="sub:pass-mind">마인드패스 MindPass <em>1</em></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side__cs">
+      <div class="csbox">
+        <span class="csbox__eyebrow">CUSTOMER CENTER</span>
+        <strong>고객센터</strong>
+        <div class="csbox__blank" aria-label="고객센터 전화번호 개통 준비 중">031 - ____ - ____</div>
+        <p class="csbox__sub">대표 유선번호 개통 준비 중</p>
+        <button class="csbox__talk" type="button" data-open-talk>💬 자사몰 톡 문의 남기기</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- 현재 위치 바 -->
+    <div class="crumbbar">
+      <div class="crumbbar__l">
+        <span class="crumbbar__path" id="crumbPath">전체 상품</span>
+        <h1 class="crumbbar__title" id="crumbTitle">전체 상품 32종</h1>
+      </div>
+      <div class="crumbbar__r">
+        <span class="crumbbar__cnt" id="crumbCount">32개</span>
+      </div>
+    </div>
+
+    <!-- ============ 뷰 1: 장사 마스터키 · 기업 소개 ============ -->
+    <section class="infoview" id="viewAbout" hidden aria-label="장사 마스터키 기업 소개">
+      <div class="info-hero">
+        <span class="info-eyebrow">ASUNG TWOEVER × JANGMAKI</span>
+        <h2>유한회사 아성투에버는<br>식자재 제조·유통·풀필먼트 본업 기업입니다.</h2>
+        <p>마케팅 교육과 AI 자동화 시스템은 사장님의 매장을 키우기 위한 창구이며, 당사의 본업은 <strong>국내산 수산물·60여 종 특제 소스·주류 OEM·2만여 품목 식자재를 업계 최저 단가로 다이렉트 공급</strong>하는 제조·유통 인프라입니다.</p>
+      </div>
+
+      <div class="info-grid">
+        <article class="info-card">
+          <span class="info-card__n">01 · 수산물 · 갑각류</span>
+          <h3>연평도 꽃게 · 제주 황금꽃게 직공급</h3>
+          <p>조업·급랭·소분·게장 가공까지 전 과정을 직접 관리해 중간 마진 없이 업소용 원물과 소분 상품을 공급합니다.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__n">02 · 소스 · 밀키트 OEM</span>
+          <h3>60여 종 특제 소스 &amp; 맞춤 레시피</h3>
+          <p>업소용 특제 소스 60여 종 유통부터 매장 전용 소스·게장·밀키트 소량(MOQ) 맞춤 OEM까지 지원합니다.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__n">03 · 2만 품목 풀필먼트</span>
+          <h3>삼성웰스토리 연계 전국 직배송</h3>
+          <p>농·축·수산·공산·냉동·카페·베이커리 약 20,000여 품목을 한 창구에서 통합 발주·공급합니다.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__n">04 · 장마키 AI 자동화</span>
+          <h3>마케팅 자주국방 · 10대 마스터 패스</h3>
+          <p>정규 4일·원데이 클래스와 10대 마스터 패스로 대행사 의존을 끊고, 물류 계약 시 VIP 최저 단가 혜택을 드립니다.</p>
+        </article>
+      </div>
+
+      <div class="info-actions">
+        <button class="btn btn--green" type="button" data-nav="edu">교육 프로그램 보기</button>
+        <button class="btn btn--wine" type="button" data-nav="fnb">F&amp;B 상품 둘러보기</button>
+        <a class="btn btn--line" href="#contact">제안 · 업무협약 문의</a>
+      </div>
+    </section>
+
+    <!-- ============ 뷰 2: 공지사항 (초기 첫 화면) ============ -->
+    <section class="infoview" id="viewNotice" aria-label="공지사항 및 결제 안내">
+      <div class="notice-panel">
+        <div class="notice-panel__hd">
+          <div>
+            <span class="notice-panel__eyebrow">NOTICE</span>
+            <h2>공지사항</h2>
+          </div>
+          <span class="notice-panel__cnt">총 4건</span>
+        </div>
+        <ul class="nlist">
+          <li class="nlist__row">
+            <span class="nlist__date">2026.12.05</span>
+            <span class="nlist__cat is-wine">모집</span>
+            <strong class="nlist__title">장마키 셀프 마케팅 원데이(금) · 정규 4일(월~목) 매주 실시간 ZOOM 개강 안내</strong>
+            <span class="nlist__note">수료생 패스 10% 특전</span>
+          </li>
+          <li class="nlist__row">
+            <span class="nlist__date">2026.12.05</span>
+            <span class="nlist__cat">VIP</span>
+            <strong class="nlist__title">아성투에버 물류·유통 계약 시 VIP 승격 및 업계 최저 단가 다이렉트 공급</strong>
+            <span class="nlist__note">물류사업부</span>
+          </li>
+          <li class="nlist__row">
+            <span class="nlist__date">2026.12.05</span>
+            <span class="nlist__cat">정산</span>
+            <strong class="nlist__title">전자세금계산서 · 계산서 발행 기준 안내 (매월 1일~말일 매출 → 익월 5일 일괄 발행)</strong>
+            <span class="nlist__note">재무 · 정산</span>
+          </li>
+          <li class="nlist__row">
+            <span class="nlist__date">2026.12.05</span>
+            <span class="nlist__cat">입고</span>
+            <strong class="nlist__title">F&amp;B 수산물 · 축산물 · 농산물 · 소스 · 밀키트 · 카페 · 베이커리 B2B 견적 창구 오픈</strong>
+            <span class="nlist__note">산지 · OEM</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 공지사항 하단: 법인(과세) / 개인(면세) 결제 계좌 및 세금계산서 일괄 발행 안내 -->
+      <div class="payguide">
+        <div class="payguide__hd">
+          <h3>결제 계좌 및 세금계산서 발행 안내</h3>
+          <p>품목의 과세 · 면세 구분에 따라 입금 계좌가 분리 운영됩니다.</p>
+        </div>
+        <div class="payguide__grid">
+          <div class="paycard">
+            <span class="paycard__badge">과세 품목 · 법인 계좌</span>
+            <h4>유한회사 아성투에버</h4>
+            <p class="paycard__acct">NH농협 <strong>355-0053-2515-23</strong></p>
+            <p class="paycard__scope">교육(아카데미·월간특강) · 마스터 패스 · 소스류 · 밀키트 · 카페 · 베이커리</p>
+          </div>
+          <div class="paycard is-personal">
+            <span class="paycard__badge is-wine">면세 품목 · 개인 계좌</span>
+            <h4>아성투에버 무역 (개인사업자)</h4>
+            <p class="paycard__acct">신협 <strong>132-100-980257</strong> <span class="paycard__holder">(예금주 한성욱)</span></p>
+            <p class="paycard__scope">수산물 원물 · 축산물 원물 · 농산물 원물 등 면세 농축수산물</p>
+          </div>
+        </div>
+        <div class="payguide__tax">
+          <strong>세금계산서 · 계산서 일괄 발행 안내</strong>
+          <span>매월 1일부터 말일까지의 거래 매출은 <b>다음 달(익월) 5일</b>에 일괄 발행됩니다. 주문서 작성 시 사업자등록번호와 수령 이메일을 꼭 남겨 주세요.</span>
+        </div>
+      </div>
+    </section>
 
   <!-- ============ 상품 ============ -->
   <section class="shop" aria-label="상품">
@@ -60,7 +291,7 @@
       <div class="grid" id="grid">
 
         <!-- ① 아카데미 -->
-        <article class="card" data-id="edu-oneday" data-cat="edu" data-cat-label="아카데미 · 마케팅 교육" data-price="49000" data-unit="1인" data-mode="order">
+        <article class="card" data-id="edu-oneday" data-group="edu" data-sub="edu-monthly" data-cat="edu" data-cat-label="아카데미 · 마케팅 교육" data-price="49000" data-unit="1인" data-mode="order">
           <div class="card__media">
             <div class="tile tile--edu"><span class="tile__k">원데이</span><span class="tile__u">ZOOM · 90MIN</span></div>
           </div>
@@ -74,7 +305,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="edu-regular" data-cat="edu" data-cat-label="아카데미 · 마케팅 교육" data-price="990000" data-unit="1인" data-mode="order">
+        <article class="card" data-id="edu-regular" data-group="edu" data-sub="edu-academy" data-cat="edu" data-cat-label="아카데미 · 마케팅 교육" data-price="990000" data-unit="1인" data-mode="order">
           <div class="card__media">
             <div class="tile tile--reg"><span class="tile__k">정규 4일</span><span class="tile__u">12 HOURS</span></div>
           </div>
@@ -89,7 +320,7 @@
         </article>
 
         <!-- ② 10대 마스터 패스 -->
-        <article class="card" data-id="pass-all" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="150000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-all" data-group="pass" data-sub="pass-all" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="150000" data-unit="월" data-mode="order">
           <div class="card__media">
             <span class="tag">추천</span>
             <div class="tile tile--all"><span class="tile__k">10</span><span class="tile__u">ALL IN ONE</span></div>
@@ -104,7 +335,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-grad" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="43000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-grad" data-group="pass" data-sub="pass-all" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="43000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--grad"><span class="tile__k">43,000</span><span class="tile__u">GRADUATE RATE</span></div>
           </div>
@@ -118,7 +349,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-biz" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="50000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-biz" data-group="pass" data-sub="pass-biz" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="50000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">01</span><span class="tile__u">BIZ PASS</span></div>
           </div>
@@ -132,7 +363,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-rank" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-rank" data-group="pass" data-sub="pass-rank" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">02</span><span class="tile__u">RANKING PASS</span></div>
           </div>
@@ -146,7 +377,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-local" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-local" data-group="pass" data-sub="pass-local" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">03</span><span class="tile__u">LOCAL PASS</span></div>
           </div>
@@ -160,7 +391,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-check" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="20000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-check" data-group="pass" data-sub="pass-check" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="20000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">04</span><span class="tile__u">CHECK PASS</span></div>
           </div>
@@ -174,7 +405,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-walk" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="50000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-walk" data-group="pass" data-sub="pass-walk" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="50000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">05</span><span class="tile__u">WORKING PASS</span></div>
           </div>
@@ -188,7 +419,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-insu" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="20000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-insu" data-group="pass" data-sub="pass-insu" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="20000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">06</span><span class="tile__u">INSURE PASS</span></div>
           </div>
@@ -202,7 +433,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-art" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="100000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-art" data-group="pass" data-sub="pass-art" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="100000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">07</span><span class="tile__u">ART PASS</span></div>
           </div>
@@ -216,7 +447,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-sign" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-sign" data-group="pass" data-sub="pass-sign" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">08</span><span class="tile__u">SIGN PASS</span></div>
           </div>
@@ -230,7 +461,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-music" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="100000" data-unit="월" data-mode="order">
+        <article class="card" data-id="pass-music" data-group="pass" data-sub="pass-music" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="100000" data-unit="월" data-mode="order">
           <div class="card__media">
             <div class="tile tile--pass"><span class="tile__k">09</span><span class="tile__u">MUSIC PASS</span></div>
           </div>
@@ -244,7 +475,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-mind" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="0" data-unit="체험" data-mode="order">
+        <article class="card" data-id="pass-mind" data-group="pass" data-sub="pass-mind" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="0" data-unit="체험" data-mode="order">
           <div class="card__media">
             <div class="tile tile--free"><span class="tile__k">FREE</span><span class="tile__u">MIND PASS</span></div>
           </div>
@@ -259,7 +490,7 @@
         </article>
 
         <!-- ③ 프리미엄 수산물 -->
-        <article class="card" data-id="sea-crab-f" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="sea-crab-f" data-group="fnb" data-sub="fnb-sea" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <img src="assets/img/crab.webp" alt="연평도 급랭 암꽃게" width="760" height="506" loading="lazy" />
           </div>
@@ -273,7 +504,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="sea-crab-m" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="sea-crab-m" data-group="fnb" data-sub="fnb-sea" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--sea"><span class="tile__k">수꽃게</span><span class="tile__u">FROZEN</span></div>
           </div>
@@ -287,7 +518,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="sea-crab-gold" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="sea-crab-gold" data-group="fnb" data-sub="fnb-sea" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--gold"><span class="tile__k">황금꽃게</span><span class="tile__u">JEJU</span></div>
           </div>
@@ -301,7 +532,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="sea-gejang" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
+        <article class="card" data-id="sea-gejang" data-group="fnb" data-sub="fnb-mealkit" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
           <div class="card__media">
             <img src="assets/img/gejang.webp" alt="특제 간장게장" width="760" height="506" loading="lazy" />
           </div>
@@ -315,7 +546,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="sea-yangnyeom" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
+        <article class="card" data-id="sea-yangnyeom" data-group="fnb" data-sub="fnb-mealkit" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--wine"><span class="tile__k">양념게장</span><span class="tile__u">SPICY</span></div>
           </div>
@@ -330,7 +561,7 @@
         </article>
 
         <!-- ④ 업소용 벌크 수산 -->
-        <article class="card" data-id="bulk-agui-tail" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-agui-tail" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <img src="assets/img/agui.webp" alt="아귀꼬리 순살" width="760" height="506" loading="lazy" />
           </div>
@@ -344,7 +575,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="bulk-agui" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-agui" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">통아귀</span><span class="tile__u">WHOLE</span></div>
           </div>
@@ -358,7 +589,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="bulk-myeongran" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
+        <article class="card" data-id="bulk-myeongran" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">명란</span><span class="tile__u">7.5KG PAN</span></div>
           </div>
@@ -372,7 +603,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="bulk-goniba" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
+        <article class="card" data-id="bulk-goniba" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">명태곤이</span><span class="tile__u">7.5KG PAN</span></div>
           </div>
@@ -386,7 +617,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="bulk-shrimp" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-shrimp" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">새우</span><span class="tile__u">PERU · SIZED</span></div>
           </div>
@@ -400,7 +631,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="bulk-hwangge" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-hwangge" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">절단황게</span><span class="tile__u">CUT · FROZEN</span></div>
           </div>
@@ -414,7 +645,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="bulk-tenpura" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-tenpura" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">덴뿌라</span><span class="tile__u">FRY · BULK</span></div>
           </div>
@@ -429,7 +660,7 @@
         </article>
 
         <!-- ⑤ 식자재 · 음료 · 소스 -->
-        <article class="card" data-id="food-juice" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="food-juice" data-group="fnb" data-sub="fnb-cafe" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--food"><span class="tile__k">과일주스</span><span class="tile__u">NEURU</span></div>
           </div>
@@ -443,7 +674,7 @@
           </div>
         </article>
 
-        <article class="card" data-id="food-sauce" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="개" data-mode="inquiry">
+        <article class="card" data-id="food-sauce" data-group="fnb" data-sub="fnb-sauce" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="개" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--food"><span class="tile__k">소스 60</span><span class="tile__u">CUSTOM OEM</span></div>
           </div>
@@ -457,7 +688,52 @@
           </div>
         </article>
 
-        <article class="card" data-id="food-wfs" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="품목" data-mode="inquiry">
+        <article class="card" data-id="fnb-meat-b2b" data-group="fnb" data-sub="fnb-meat" data-cat="food" data-cat-label="F&B · 축산물" data-price="0" data-unit="박스" data-mode="inquiry">
+          <div class="card__media">
+            <span class="tag tag--soon">준비 중 · B2B 단가</span>
+            <div class="tile tile--food"><span class="tile__k">축산물</span><span class="tile__u">MEAT · B2B</span></div>
+          </div>
+          <div class="card__body">
+            <h3 class="card__name">업소용 한우 · 돈육 · 수입육</h3>
+            <p class="card__spec">정육 · 세절 · 업소 맞춤 단가</p>
+            <div class="card__foot">
+              <p class="price price--inq"><strong>B2B 단가 문의</strong></p>
+              <button class="btn btn--sm btn--line" type="button" data-act="inq">견적</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-id="fnb-agri-b2b" data-group="fnb" data-sub="fnb-agri" data-cat="food" data-cat-label="F&B · 농산물" data-price="0" data-unit="박스" data-mode="inquiry">
+          <div class="card__media">
+            <span class="tag tag--soon">준비 중 · B2B 단가</span>
+            <div class="tile tile--food"><span class="tile__k">농산물</span><span class="tile__u">AGRI · FRESH</span></div>
+          </div>
+          <div class="card__body">
+            <h3 class="card__name">업소용 채소 · 양념 · 농산물</h3>
+            <p class="card__spec">산지 직배송 · 전처리 상담</p>
+            <div class="card__foot">
+              <p class="price price--inq"><strong>B2B 단가 문의</strong></p>
+              <button class="btn btn--sm btn--line" type="button" data-act="inq">견적</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-id="fnb-bakery-b2b" data-group="fnb" data-sub="fnb-bakery" data-cat="food" data-cat-label="F&B · 베이커리" data-price="0" data-unit="박스" data-mode="inquiry">
+          <div class="card__media">
+            <span class="tag tag--soon">준비 중 · B2B 단가</span>
+            <div class="tile tile--food"><span class="tile__k">베이커리</span><span class="tile__u">BAKERY · OEM</span></div>
+          </div>
+          <div class="card__body">
+            <h3 class="card__name">카페 · 베이커리 냉동생지 · 디저트</h3>
+            <p class="card__spec">카페 사이드 · 업소용 벌크</p>
+            <div class="card__foot">
+              <p class="price price--inq"><strong>B2B 단가 문의</strong></p>
+              <button class="btn btn--sm btn--line" type="button" data-act="inq">견적</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-id="food-wfs" data-group="fnb" data-sub="fnb-meat fnb-agri" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="품목" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--food"><span class="tile__k">2만</span><span class="tile__u">FULFILLMENT</span></div>
           </div>
@@ -492,10 +768,20 @@
           </div>
 
           <form class="frm" id="orderForm" novalidate>
+            <div class="ord-authbar" id="ordAuthBar">
+              <div class="ord-authbar__info">
+                <strong id="ordAuthStatus">게스트 주문 모드</strong>
+                <span>현재 기기 자동 기억 · 기기 변경 시 불러오기 불가 (여러 기기 연동은 Google 로그인 이용)</span>
+              </div>
+              <button type="button" class="btn btn--ghost btn--sm" id="ordSwitchAuth">Google 로그인</button>
+            </div>
+
+            <div class="ord-split" id="ordTaxSplit"></div>
+
             <div class="frm__row">
               <div class="f">
                 <label for="o-name">성함 / 상호 <span class="req">*</span></label>
-                <input type="text" id="o-name" name="name" autocomplete="name" placeholder="예) 홍길동 / 길동분식" />
+                <input type="text" id="o-name" name="name" autocomplete="name" placeholder="예) 홍길동 / 아성식당" />
               </div>
               <div class="f">
                 <label for="o-tel">연락처 <span class="req">*</span></label>
@@ -503,29 +789,73 @@
               </div>
             </div>
 
+            <div class="f" id="addrWrap">
+              <label for="o-addr">배송지 주소 <span class="req" id="addrReq">*</span></label>
+              <input type="text" id="o-addr" name="addr" placeholder="예) 경기도 안산시 단원구 엠티브이19로 12, 105동 1810호" />
+              <small id="addrHint">F&amp;B · 실물 상품 수령 주소를 입력해 주세요. (교육·패스 전용 주문은 생략 가능)</small>
+            </div>
+
             <div class="f">
               <label for="o-payer">입금자명 <span class="req">*</span></label>
               <input type="text" id="o-payer" name="payer" placeholder="통장에 찍히는 이름" />
               <label class="chk"><input type="checkbox" id="o-payer-same" /> 성함(상호)과 동일합니다</label>
+              <small>입금 확인 후 1시간 이내 순차 확정됩니다.</small>
             </div>
 
             <div class="f">
-              <span class="flab">세금계산서 발행 여부 <span class="req">*</span></span>
+              <span class="flab">결제 구분 (사업자 · 개인) <span class="req">*</span></span>
               <div class="radios">
-                <label class="radio"><input type="radio" name="o-tax" value="발행 필요" /><span>발행 필요</span></label>
-                <label class="radio"><input type="radio" name="o-tax" value="발행 불필요" /><span>발행 불필요</span></label>
+                <label class="radio"><input type="radio" name="o-tax" value="발행 필요" /><span>사업자 결제 (세금·계산서)</span></label>
+                <label class="radio"><input type="radio" name="o-tax" value="현금영수증" /><span>개인 결제 (현금영수증)</span></label>
               </div>
+              <small>사업자 결제는 상품에 맞춰 세금계산서 또는 계산서가 익월 5일 일괄 발행됩니다.</small>
             </div>
 
             <div class="taxbox" id="taxBox" hidden>
               <div class="f">
-                <label for="o-bizno">사업자등록번호 <span class="req">*</span></label>
-                <input type="text" id="o-bizno" name="bizno" inputmode="numeric" placeholder="000-00-00000" />
+                <label for="o-bizfile">사업자등록증 사진 / PDF 첨부 <span class="req">*</span></label>
+                <input type="file" id="o-bizfile" accept="image/*,.pdf" class="fileinput" />
+                <small id="bizfileName">사업자등록증 사본을 첨부해 주세요. (고객 DB 자동 저장)</small>
               </div>
               <div class="f">
-                <label for="o-taxmail">세금계산서 받을 이메일 <span class="req">*</span></label>
+                <label for="o-taxmail">계산서 수령 이메일 <span class="req">*</span></label>
                 <input type="email" id="o-taxmail" name="taxmail" inputmode="email" placeholder="tax@example.com" />
               </div>
+              <div class="f">
+                <label for="o-bizno">사업자등록번호 (선택 · 미입력 시 등록증 기준 처리)</label>
+                <input type="text" id="o-bizno" name="bizno" inputmode="numeric" placeholder="000-00-00000" />
+              </div>
+            </div>
+
+            <div class="taxbox" id="cashBox" hidden>
+              <div class="f">
+                <span class="flab">현금영수증 발행 여부 <span class="req">*</span></span>
+                <div class="radios">
+                  <label class="radio"><input type="radio" name="o-cashapply" value="발행" checked /><span>현금영수증 신청</span></label>
+                  <label class="radio"><input type="radio" name="o-cashapply" value="미발행" /><span>신청 안 함</span></label>
+                </div>
+              </div>
+              <div id="cashDetail">
+                <div class="f">
+                  <span class="flab">발행 번호 선택 <span class="req">*</span></span>
+                  <div class="radios">
+                    <label class="radio"><input type="radio" name="o-cashtype" value="휴대폰번호" checked /><span>휴대폰 번호</span></label>
+                    <label class="radio"><input type="radio" name="o-cashtype" value="주민등록번호" /><span>주민등록번호</span></label>
+                  </div>
+                </div>
+                <div class="f">
+                  <label for="o-cashno" id="cashNoLabel">휴대폰 번호 입력 <span class="req">*</span></label>
+                  <input type="text" id="o-cashno" inputmode="numeric" placeholder="010-0000-0000" />
+                  <small>입금 확인 후 입력하신 번호로 현금영수증 처리를 도와드립니다.</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="savebox">
+              <label class="chk">
+                <input type="checkbox" id="o-save-guest" checked />
+                <span><strong>다음 주문을 위해 내 정보 자동 기억</strong> (현재 기기에 저장 · 기기 변경 시 불러오기 불가)</span>
+              </label>
             </div>
 
             <div class="f">
@@ -635,12 +965,36 @@
   </section>
 
 </main>
+</div>
 
-<!-- ============ 푸터 ============ -->
-<footer class="ft">
-  <div class="wrap">
-    <p>유한회사 아성투에버 · 대표 한성욱 · 경기도 안산시 단원구 엠티브이19로 12</p>
-    <p>010-2829-2837 · NH농협 355-0053-2515-23 (유한회사 아성투에버) · © 2026 ASUNGTWOEVER</p>
+<!-- ============ 푸터 (기업 정보 · 이메일 · Contact Us) ============ -->
+<footer class="ft" id="contact">
+  <div class="wrap ft__grid">
+    <div class="ft__corp">
+      <div class="ft__brand">
+        <img src="assets/jangsa-symbol.webp" alt="" width="28" height="28" />
+        <strong>장사 마스터키 자사몰 · 유한회사 아성투에버 · 아성투에버 무역</strong>
+      </div>
+      <ul class="ft__meta">
+        <li><b>법인 · 과세</b> 유한회사 아성투에버 (교육 · 마스터 패스 · 소스 · 밀키트 · 카페 · 베이커리)</li>
+        <li><b>개인 · 면세</b> 아성투에버 무역 (농 · 축 · 수산물 원물 · 수출입 유통)</li>
+        <li><b>대표자</b> 한성욱</li>
+        <li><b>소재지</b> 경기도 안산시 단원구 엠티브이19로 12</li>
+        <li><b>이메일</b> <a href="mailto:aste3388@gmail.com">aste3388@gmail.com</a></li>
+        <li><b>고객센터</b> 031 - ____ - ____ (개통 준비 중)</li>
+      </ul>
+      <p class="ft__copy">© 2026 ASUNG TWOEVER Co., Ltd. All rights reserved.</p>
+    </div>
+
+    <div class="ft__contact">
+      <span class="ft__eyebrow">CONTACT US</span>
+      <h3>제안사항 · 업무 협약 · B2B 입점 문의</h3>
+      <p>프랜차이즈 물류 제휴, 식자재·OEM 납품 제안, 기업·단체 교육 협약 등 어떤 제안이든 편하게 남겨 주세요.</p>
+      <div class="ft__btns">
+        <button class="btn btn--wine" type="button" data-open-talk>💬 자사몰 톡으로 바로 문의</button>
+        <a class="btn btn--green" href="mailto:aste3388@gmail.com?subject=%5B%EC%9E%A5%EC%82%AC%20%EB%A7%88%EC%8A%A4%ED%84%B0%ED%82%A4%20%EC%9E%90%EC%82%AC%EB%AA%B0%5D%20%EC%A0%9C%EC%95%88%20%EB%B0%8F%20%EC%97%85%EB%AC%B4%20%ED%98%91%EC%95%BD%20%EB%AC%B8%EC%9D%98">이메일 (aste3388@gmail.com)</a>
+      </div>
+    </div>
   </div>
 </footer>
 
@@ -765,6 +1119,91 @@
 
 <iframe name="hiddenSink" title="주문 전송 보조" style="display:none;width:0;height:0" aria-hidden="true"></iframe>
 
-<script src="app.js?v=20261205d"></script>
+
+
+<!-- ============ 로그인 / 주문 방식 선택 모달 ============ -->
+<div class="authbg" id="authBg" hidden></div>
+<section class="authmod" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <header class="authmod__hd">
+    <div class="authmod__brand">
+      <img src="assets/jangsa-symbol.webp" alt="" width="28" height="28" />
+      <span>장사 마스터키 자사몰</span>
+    </div>
+    <button type="button" class="authmod__x" id="authClose" aria-label="닫기">✕</button>
+  </header>
+  <div class="authmod__bd">
+    <h2 id="authTitle">어떻게 주문하시겠어요?</h2>
+    <p class="authmod__sub">편한 방식을 선택하시면 배송지와 증빙 정보가 자동으로 이어집니다.</p>
+
+    <div class="authgrid">
+      <div class="authopt authopt--google">
+        <span class="authopt__badge">추천 · 기기 연동</span>
+        <h3>Google 계정 로그인</h3>
+        <ul class="authopt__list">
+          <li>폰·PC 어디서나 내 정보 자동 불러오기</li>
+          <li>배송지 · 사업자등록증 · 이전 주문 연동</li>
+        </ul>
+        <button type="button" class="btn btn--google" id="btnGoogleLogin">
+          <span class="g-dot">G</span> Google로 계속하기
+        </button>
+      </div>
+
+      <div class="authopt">
+        <span class="authopt__badge authopt__badge--gray">비회원 · 빠른 주문</span>
+        <h3>게스트 주문 (자동 기억)</h3>
+        <ul class="authopt__list">
+          <li>로그인 없이 지금 기기에 정보 자동 저장</li>
+          <li class="authopt__warn">※ 기기가 바뀌면 정보 불러오기 불가</li>
+        </ul>
+        <button type="button" class="btn btn--green btn--full" id="btnGuestOrder">게스트로 바로 주문</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 자사몰 자체 톡 위젯 ============ -->
+<button class="talkfab" id="talkFab" type="button" aria-label="장사 마스터키 톡 문의 열기" aria-expanded="false">
+  <span class="talkfab__ico" aria-hidden="true">💬</span>
+  <span class="talkfab__txt">톡 문의</span>
+</button>
+
+<section class="talkbox" id="talkBox" hidden aria-label="장사 마스터키 자사몰 상담 톡">
+  <header class="talkbox__hd">
+    <div class="talkbox__who">
+      <img src="assets/jangsa-symbol.webp" alt="" width="28" height="28" />
+      <div>
+        <strong>장사 마스터키 상담 톡</strong>
+        <span>유한회사 아성투에버 · 아성투에버 무역</span>
+      </div>
+    </div>
+    <button class="talkbox__x" id="talkClose" type="button" aria-label="톡 닫기">✕</button>
+  </header>
+
+  <div class="talkbox__log" id="talkLog">
+    <div class="tmsg tmsg--bot">
+      <div class="tmsg__bub">안녕하세요, <b>장사 마스터키 자사몰</b>입니다. 교육 · 마스터 패스 · F&amp;B 단가 · 업무 협약 등 궁금한 내용을 남겨 주시면 확인 후 답변드리겠습니다.</div>
+    </div>
+  </div>
+
+  <div class="talkbox__chips" id="talkChips">
+    <button type="button" class="tchip" data-tchip="원데이 클래스 수강 문의드립니다.">원데이 문의</button>
+    <button type="button" class="tchip" data-tchip="정규 4일 및 VIP 조건 문의드립니다.">정규 · VIP</button>
+    <button type="button" class="tchip" data-tchip="F&amp;B 수산물·식자재 B2B 단가 문의드립니다.">F&amp;B 단가</button>
+    <button type="button" class="tchip" data-tchip="제안 및 업무 협약 문의드립니다.">제안 · 협약</button>
+  </div>
+
+  <form class="talkbox__frm" id="talkForm">
+    <div class="talkbox__whoinput">
+      <input type="text" id="t-name" placeholder="성함/상호" required />
+      <input type="text" id="t-contact" placeholder="연락처 또는 이메일" required />
+    </div>
+    <div class="talkbox__sendrow">
+      <textarea id="t-msg" rows="2" placeholder="문의 내용을 입력해 주세요..." required></textarea>
+      <button class="btn btn--green talkbox__send" type="submit">전송</button>
+    </div>
+  </form>
+</section>
+
+<script src="app.js?v=20261205e"></script>
 </body>
 </html>

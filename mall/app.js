@@ -294,86 +294,140 @@
     b.addEventListener('click', function () { copy(ACCOUNT.no, ACCOUNT.bank + ' ' + ACCOUNT.no + ' 계좌번호를 복사했습니다.'); });
   });
 
-  /* ---------- 카테고리 탭 ---------- */
-  var tabs = $$('.tab');
+  /* ---------- 좌측 대분류·소분류 사이드바 & 모바일 드로어 ---------- */
   var gridEl = $('#grid');
-  var curTab = 'all';
+  var cards = $$('.card');
+  var side = $('#side');
+  var sideDim = $('#sideDim');
+  var navOpen = $('#navOpen');
+  var sideClose = $('#sideClose');
+  var viewAbout = $('#viewAbout');
+  var viewNotice = $('#viewNotice');
+  var shopSec = $('.shop');
+  var orderSec = $('#order');
+  var crumbPath = $('#crumbPath');
+  var crumbTitle = $('#crumbTitle');
+  var crumbCount = $('#crumbCount');
 
-  function topOffset() {
-    var h = $('#hd'), t = $('.tabs');
-    return (h ? h.offsetHeight : 0) + (t ? t.offsetHeight : 0) + 12;
+  var NAV_META = {
+    'all': ['전체 상품', '전체 상품 32종'],
+    'about': ['아성투에버 · 장마키', '장사 마스터키 · 기업 소개'],
+    'notice': ['장사 마스터키 자사몰', '공지사항'],
+    'edu': ['대분류 · 교육', '교육 전체'],
+    'sub:edu-academy': ['교육 > 아카데미', '아카데미 (정규 4일)'],
+    'sub:edu-monthly': ['교육 > 월간 특강', '월간 특강 (원데이)'],
+    'fnb': ['대분류 · F&B', 'F&B 전체'],
+    'sub:fnb-sea': ['F&B > 수산물', '수산물'],
+    'sub:fnb-meat': ['F&B > 축산물', '축산물'],
+    'sub:fnb-agri': ['F&B > 농산물', '농산물'],
+    'sub:fnb-sauce': ['F&B > 소스류', '소스류'],
+    'sub:fnb-mealkit': ['F&B > 밀키트', '밀키트'],
+    'sub:fnb-cafe': ['F&B > 카페', '카페'],
+    'sub:fnb-bakery': ['F&B > 베이커리', '베이커리'],
+    'pass': ['대분류 · 마스터 패스', '10대 마스터 패스 전체'],
+    'sub:pass-all': ['마스터 패스 > 올인원', '올인원 · 수료생 특전'],
+    'sub:pass-biz': ['마스터 패스 > 비즈패스', '비즈패스 BizPass'],
+    'sub:pass-rank': ['마스터 패스 > 랭킹패스', '랭킹패스 RankingPass'],
+    'sub:pass-local': ['마스터 패스 > 로컬패스', '로컬패스 LocalPass'],
+    'sub:pass-check': ['마스터 패스 > 체크패스', '체크패스 CheckPass'],
+    'sub:pass-walk': ['마스터 패스 > 워킹패스', '워킹패스 WorkingPass'],
+    'sub:pass-insu': ['마스터 패스 > 인슈패스', '인슈패스 InsurePass'],
+    'sub:pass-art': ['마스터 패스 > 아트패스', '아트패스 ArtPass'],
+    'sub:pass-sign': ['마스터 패스 > 싸인패스', '싸인패스 SignPass'],
+    'sub:pass-music': ['마스터 패스 > 뮤직패스', '뮤직패스 MusicPass'],
+    'sub:pass-mind': ['마스터 패스 > 마인드패스', '마인드패스 MindPass']
+  };
+
+  function closeSide() {
+    if (!side) return;
+    side.classList.remove('is-open');
+    if (sideDim) sideDim.hidden = true;
+    if (navOpen) navOpen.setAttribute('aria-expanded', 'false');
+    root.classList.remove('is-lock');
+    doc.body.classList.remove('is-lock');
   }
-  function scrollToGrid() {
-    if (!gridEl) return;
-    var y = gridEl.getBoundingClientRect().top + window.scrollY - topOffset();
-    if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y < 0 ? 0 : y, behavior: reduce ? 'auto' : 'smooth' });
+  function openSide() {
+    if (!side) return;
+    side.classList.add('is-open');
+    if (sideDim) sideDim.hidden = false;
+    if (navOpen) navOpen.setAttribute('aria-expanded', 'true');
+    doc.body.classList.add('is-lock');
   }
+  if (navOpen) navOpen.addEventListener('click', openSide);
+  if (sideClose) sideClose.addEventListener('click', closeSide);
+  if (sideDim) sideDim.addEventListener('click', closeSide);
 
-  /* 카테고리별 실제 상품 수로 탭 숫자 갱신 */
-  (function () {
-    var cnt = { all: 0 };
-    $$('.card[data-id]').forEach(function (el) {
-      var c = el.getAttribute('data-cat');
-      cnt.all++;
-      cnt[c] = (cnt[c] || 0) + 1;
+  $$('.sgroup__tog').forEach(function (tog) {
+    tog.addEventListener('click', function () {
+      var box = tog.closest('.sgroup');
+      if (!box) return;
+      var open = box.classList.toggle('is-open');
+      tog.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
-    tabs.forEach(function (t) {
-      var k = t.getAttribute('data-tab');
-      var em = $('em', t);
-      if (em && cnt[k] != null) em.textContent = cnt[k];
-    });
-  })();
+  });
 
-  function applyTab(key, push) {
-    curTab = key;
-    tabs.forEach(function (t) {
-      var on = t.getAttribute('data-tab') === key;
-      t.classList.toggle('is-on', on);
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    var shown = 0;
-    $$('.card').forEach(function (el) {
-      var on = key === 'all' || el.getAttribute('data-cat') === key;
-      el.hidden = !on;
-      if (on) { shown++; el.classList.add('in'); }
-    });
-    if (gridEl) gridEl.setAttribute('data-empty', shown ? '0' : '1');
-    if (push && history.replaceState) {
-      history.replaceState(null, '', key === 'all' ? location.pathname + location.search : '#cat-' + key);
+  function applyNav(key) {
+    if (!key) key = 'all';
+    if (location.hash && location.hash.indexOf('#item-') === 0 && typeof closeDetail === 'function') {
+      closeDetail(false);
     }
+
+    $$('[data-nav]').forEach(function (el) {
+      var k = el.getAttribute('data-nav');
+      var on = (k === key);
+      if (el.classList.contains('mchip')) {
+        on = (k === key) || (key.indexOf('sub:' + k + '-') === 0);
+      }
+      el.classList.toggle('is-on', on);
+    });
+
+    if (key.indexOf('sub:') === 0) {
+      var grp = key.slice(4).split('-')[0];
+      var gbox = $('[data-group-box="' + grp + '"]');
+      if (gbox) gbox.classList.add('is-open');
+    }
+
+    var meta = NAV_META[key] || ['전체 상품', '상품 목록'];
+    if (crumbPath) crumbPath.textContent = meta[0];
+    if (crumbTitle) crumbTitle.textContent = meta[1];
+
+    var isAbout = (key === 'about');
+    var isNotice = (key === 'notice');
+    if (viewAbout) viewAbout.hidden = !isAbout;
+    if (viewNotice) viewNotice.hidden = !isNotice;
+    if (shopSec) shopSec.hidden = (isAbout || isNotice);
+    if (orderSec) orderSec.hidden = (isAbout || isNotice);
+
+    if (isAbout || isNotice) {
+      if (crumbCount) crumbCount.textContent = isAbout ? '기업 소개' : '공지 4건';
+    } else {
+      var shown = 0;
+      cards.forEach(function (c) {
+        var on = false;
+        if (key === 'all') on = true;
+        else if (key.indexOf('sub:') === 0) {
+          var sub = key.slice(4);
+          var csubs = (c.getAttribute('data-sub') || '').split(/\s+/);
+          on = csubs.indexOf(sub) !== -1;
+        } else {
+          on = c.getAttribute('data-group') === key;
+        }
+        c.hidden = !on;
+        if (on) { shown++; c.classList.add('in'); }
+      });
+      if (gridEl) gridEl.setAttribute('data-empty', shown ? '0' : '1');
+      if (crumbCount) crumbCount.textContent = shown + '개';
+    }
+    closeSide();
   }
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function () {
-      var wasOn = t.classList.contains('is-on');
-      applyTab(t.getAttribute('data-tab'), true);
-      if (wasOn) scrollToGrid();
+
+  $$('[data-nav]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyNav(btn.getAttribute('data-nav'));
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     });
   });
-  var initial = 'all';
-  if (location.hash.indexOf('#cat-') === 0) initial = location.hash.replace('#cat-', '');
-  if (!$$('.tab').some(function (t) { return t.getAttribute('data-tab') === initial; })) initial = 'all';
-  applyTab(initial, false);
-
-  /* 카테고리 링크(헤더·모바일 메뉴·배너) → 탭 전환 */
-  function gotoCat(key) {
-    if (!$('.tab[data-tab="' + key + '"]')) return false;
-    applyTab(key, true);
-    scrollToGrid();
-    return true;
-  }
-  doc.addEventListener('click', function (ev) {
-    var a = ev.target.closest('a[data-goto], a[href^="#cat-"]');
-    if (!a) return;
-    var key = a.getAttribute('data-goto') || a.getAttribute('href').replace('#cat-', '');
-    if (gotoCat(key)) {
-      ev.preventDefault();
-      if (mnav) { mnav.classList.remove('is-open'); }
-      if (burger) burger.setAttribute('aria-expanded', 'false');
-    }
-  });
-  window.addEventListener('hashchange', function () {
-    if (location.hash.indexOf('#cat-') === 0) applyTab(location.hash.replace('#cat-', ''), false);
-  });
+  applyNav('notice');
 
   /* ---------- 주문 폼 ---------- */
   var form = $('#orderForm');
@@ -491,7 +545,7 @@
       })(), function () {
         showDone(no, t, payer, name, tax, lines);
       }, function () {
-        fail('접수 전송이 막혔습니다. 잠시 후 다시 시도하시거나 010-2829-2837로 전화 주시면 바로 접수해 드리겠습니다.');
+        fail('접수 전송이 막혔습니다. 잠시 후 다시 시도하시거나 aste3388@gmail.com로 전화 주시면 바로 접수해 드리겠습니다.');
       });
     });
   }
@@ -610,7 +664,7 @@
         $('#inqDoneNo').textContent = no;
       }, function () {
         btn.disabled = false; btn.textContent = '견적·입고 알림 신청';
-        err.textContent = '전송이 막혔습니다. 010-2829-2837로 전화 주시면 바로 안내드리겠습니다.';
+        err.textContent = '전송이 막혔습니다. aste3388@gmail.com로 전화 주시면 바로 안내드리겠습니다.';
       });
     });
   }
@@ -677,7 +731,7 @@
     ['구독 단위', '월 단위 구독'],
     ['시작', '결제 확인 후 담당자가 연락해 세팅'],
     ['해지 · 변경', '월 단위 해지 · 상담'],
-    ['문의', '010-2829-2837']
+    ['문의', 'aste3388@gmail.com']
   ];
 
   function seaDetail(o) {
@@ -691,13 +745,13 @@
       ],
       sections: [
         { type: 'spec', kicker: 'SPEC', title: '규격 · 원산지', rows: o.rows },
-        { type: 'callout', label: 'PRICE', strong: '가격은 상담 시 확정', text: '수량과 시세에 따라 달라집니다. 견적 문의나 010-2829-2837로 연락 주시면 당일 안내드립니다.' },
+        { type: 'callout', label: 'PRICE', strong: '가격은 상담 시 확정', text: '수량과 시세에 따라 달라집니다. 견적 문의나 aste3388@gmail.com로 연락 주시면 당일 안내드립니다.' },
         { type: 'list', kicker: 'FOR BUSINESS', title: '이런 곳에 납품합니다', items: ['식당 · 주점 등 외식업장', '급식 · 단체 급식', '프랜차이즈 · 다점포', '도소매 · 온라인 판매'] },
         { type: 'spec', kicker: 'ORDER', title: '거래 안내', rows: [
           ['최소 주문', '박스 단위 · 수량은 상담'],
           ['세금계산서', '발행 가능 (사업자 거래)'],
           ['출고 · 배송', '수도권 직배송 · 지방 냉동택배 (일정은 상담 시 확정)'],
-          ['상담', '010-2829-2837']
+          ['상담', 'aste3388@gmail.com']
         ] }
       ]
     };
@@ -745,7 +799,7 @@
           ['시작 · 종료', '밤 9시 정각 시작 · 10시 30분 종료'],
           ['준비물', 'ZOOM 접속이 가능한 기기 · 메모 수단'],
           ['취소 · 환불', '라이브 시작 전까지 전액 환불, 시작 후에는 콘텐츠 제공이 개시되어 청약철회가 제한됩니다'],
-          ['상담', '010-2829-2837 (유한회사 아성투에버 · 장사 마스터키)']
+          ['상담', 'aste3388@gmail.com (유한회사 아성투에버 · 장사 마스터키)']
         ] },
         { type: 'images', kicker: 'DETAIL', title: '자세히 보기', note: '상세 이미지는 스마트스토어 등록용으로 제작된 원본입니다. 이 몰에서는 무통장 계좌이체로 주문하며, 취소·환불은 위 수강 안내 기준을 따릅니다.', items: [
           { src: 'assets/detail/edu-01-intro.webp', w: 860, h: 1661, alt: '장마키 아카데미 두 과정 소개' },
@@ -799,7 +853,7 @@
           ['구성', '50분 수업 + 10분 휴식 × 3교시 · 하루 3시간 · 4일 총 12시간'],
           ['진행', '실시간 ZOOM 라이브, 매주 새 기수로 시작'],
           ['취소 · 환불', '개강 전까지 전액 환불, 개강 후에는 콘텐츠 제공이 개시되어 청약철회가 제한됩니다'],
-          ['상담', '010-2829-2837 (유한회사 아성투에버 · 장사 마스터키)']
+          ['상담', 'aste3388@gmail.com (유한회사 아성투에버 · 장사 마스터키)']
         ] },
         { type: 'images', kicker: 'DETAIL', title: '자세히 보기', note: '상세 이미지는 스마트스토어 등록용으로 제작된 원본입니다. 이 몰에서는 무통장 계좌이체로 주문하며, 취소·환불은 위 수강 안내 기준을 따릅니다.', items: [
           { src: 'assets/detail/edu-01-intro.webp', w: 860, h: 1661, alt: '장마키 아카데미 두 과정 소개' },
@@ -1078,7 +1132,7 @@
           '사업 파트너 · 직원과의 성향 차이를 이해하려는 점주',
           '원데이 클래스 전에 맛보고 싶은 사장님'
         ] },
-        { type: 'spec', kicker: 'SUBSCRIPTION', title: '이용 안내', rows: [['구독 단위', '무료 (0원)'], ['진행', '신청 후 리포트 발송'], ['문의', '010-2829-2837']] }
+        { type: 'spec', kicker: 'SUBSCRIPTION', title: '이용 안내', rows: [['구독 단위', '무료 (0원)'], ['진행', '신청 후 리포트 발송'], ['문의', 'aste3388@gmail.com']] }
       ]
     },
 
@@ -1157,6 +1211,28 @@
       lead: '업소용 특제 소스 60종을 매장 메뉴에 맞춰 OEM으로 만들어 드립니다. 레시피에 맞춘 맛 · 점도 · 포장 단위를 상담합니다.',
       rows: [['규격 · 포장', '개 · 맞춤 OEM'], ['품목', '업소용 특제 소스 60종'], ['용도', '식당 · 프랜차이즈 · 급식'], ['개발', '맛 · 점도 · 포장 맞춤'], ['가격', '상담 시 확정']]
     }),
+    'fnb-meat-b2b': seaDetail({
+      lead: '업소용 한우 · 돈육 · 수입육을 매장 스펙(정육·세절·포장)에 맞춰 B2B 직공급 단가로 상담합니다.',
+      bullets: [
+        '한우·국내산 돈육(삼겹·목살·앞다리·사태 등 업소 규격)',
+        '수입산 소고기·돼지고기 박스 및 세절 가공육',
+        '삼성웰스토리 풀필먼트 연계 전국 냉장·냉동 직배송'
+      ]
+    }),
+    'fnb-agri-b2b': seaDetail({
+      lead: '식당·프랜차이즈용 제철 채소, 양념류, 전처리 농산물을 산지 직배송 B2B 단가로 상담합니다.',
+      bullets: [
+        '양파·대파·마늘·배추·무 등 식당 기본 식자재 박스 단위 공급',
+        '세척·절단 전처리 농산물 및 정기 발주 스케줄링 상담'
+      ]
+    }),
+    'fnb-bakery-b2b': seaDetail({
+      lead: '카페와 베이커리 매장을 위한 냉동생지, 구움과자, 디저트 완제품을 업소용 단가로 공급합니다.',
+      bullets: [
+        '크루아상·소금빵·스콘 등 오븐 굽기 전용 냉동생지 라인업',
+        '매장 컨셉 맞춤 디저트·시그니처 베이커리 B2B/OEM 상담'
+      ]
+    }),
     'food-wfs': seaDetail({
       kicker: 'FOOD · FULFILLMENT', pack: '품목 단위', origin: '상담 시 확정',
       lead: '삼성웰스토리 2만 품목을 B2B 풀필먼트로 공급합니다. 자재 · 식자재를 한 창구에서 받아야 하는 매장과 프랜차이즈에 맞춥니다.',
@@ -1234,7 +1310,7 @@
   }
 
   function buildDetail(c) {
-    var d = DETAIL[c.id] || { lead: '자세한 내용은 010-2829-2837로 문의해 주세요.', sections: [] };
+    var d = DETAIL[c.id] || { lead: '자세한 내용은 aste3388@gmail.com로 문의해 주세요.', sections: [] };
     var cardEl = $('.card[data-id="' + c.id + '"]');
     var specEl = cardEl ? $('.card__spec', cardEl) : null;
 
@@ -1274,7 +1350,7 @@
     if (!dtFoot) return;
     if (c.mode === 'inquiry') {
       dtFoot.innerHTML = '<div class="dt__ftin">' +
-        '<a class="btn btn--line" href="tel:01028292837">010-2829-2837 직통 전화</a>' +
+        '<a class="btn btn--line" href="tel:">aste3388@gmail.com 이메일 문의</a>' +
         '<button class="btn btn--wine" type="button" data-dt-inq>견적 · 입고 문의</button></div>';
     } else {
       dtFoot.innerHTML = '<div class="dt__ftin">' +
@@ -1371,6 +1447,253 @@
     var id = dtHashId();
     if (id && CARDS[id]) openDetail(id, false);
   })();
+
+  /* ---------- 자사몰 자체 톡 위젯 ---------- */
+  var talkFab = $('#talkFab');
+  var talkBox = $('#talkBox');
+  var talkClose = $('#talkClose');
+  var talkLog = $('#talkLog');
+  var talkForm = $('#talkForm');
+  var tName = $('#t-name');
+  var tContact = $('#t-contact');
+  var tMsg = $('#t-msg');
+
+  function toggleTalk(open) {
+    if (!talkBox) return;
+    var next = (typeof open === 'boolean') ? open : talkBox.hidden;
+    talkBox.hidden = !next;
+    if (talkFab) talkFab.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (next && tMsg) setTimeout(function () { tMsg.focus(); }, 120);
+  }
+  if (talkFab) talkFab.addEventListener('click', function () { toggleTalk(); });
+  if (talkClose) talkClose.addEventListener('click', function () { toggleTalk(false); });
+  $$('[data-open-talk]').forEach(function (b) {
+    b.addEventListener('click', function () { toggleTalk(true); });
+  });
+  $$('.tchip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      if (!tMsg) return;
+      tMsg.value = ch.getAttribute('data-tchip') || '';
+      tMsg.focus();
+    });
+  });
+
+  function appendTalk(who, htmlBody, meta) {
+    if (!talkLog) return;
+    var w = doc.createElement('div');
+    w.className = 'tmsg tmsg--' + who;
+    var b = doc.createElement('div');
+    b.className = 'tmsg__bub';
+    b.innerHTML = htmlBody;
+    w.appendChild(b);
+    if (meta) {
+      var m = doc.createElement('span');
+      m.className = 'tmsg__meta';
+      m.textContent = meta;
+      w.appendChild(m);
+    }
+    talkLog.appendChild(w);
+    talkLog.scrollTop = talkLog.scrollHeight;
+  }
+
+  if (talkForm) {
+    talkForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var nm = (tName && tName.value || '').trim();
+      var ct = (tContact && tContact.value || '').trim();
+      var tx = (tMsg && tMsg.value || '').trim();
+      if (!nm || !ct || !tx) { toast('성함, 연락처, 문의 내용을 모두 입력해 주세요.'); return; }
+      var code = orderNo('TK');
+      appendTalk('user', tx.replace(/</g, '&lt;').replace(/\n/g, '<br>'), nm + ' · ' + ct);
+      if (tMsg) tMsg.value = '';
+
+      try {
+        var fd = new FormData();
+        fd.append(E.no, code);
+        fd.append(E.items, '[자사몰 톡 문의]');
+        fd.append(E.total, '0원 (톡 상담)');
+        fd.append(E.name, nm);
+        fd.append(E.tel, ct);
+        fd.append(E.payer, nm);
+        fd.append(E.tax, '발행 불필요');
+        fd.append(E.memo, tx);
+        fd.append(E.when, nowKR());
+        fd.append(E.agree, '동의합니다');
+        fetch(FORM_ACTION, { method: 'POST', mode: 'no-cors', body: fd });
+      } catch (e) {}
+
+      setTimeout(function () {
+        appendTalk('bot', '문의가 정상 접수되었습니다 (접수번호 <b>' + code + '</b>). 남겨 주신 연락처로 확인 후 빠르게 회신드리겠습니다.', '방금 접수됨');
+      }, 260);
+    });
+  }
+
+
+
+  /* ---------- 로그인 선택 모달 & 주문서 고도화 ---------- */
+  var authOpen = $('#authOpen');
+  var authBg = $('#authBg');
+  var authModal = $('#authModal');
+  var authClose = $('#authClose');
+  var btnGoogleLogin = $('#btnGoogleLogin');
+  var btnGuestOrder = $('#btnGuestOrder');
+  var ordSwitchAuth = $('#ordSwitchAuth');
+  var cashBox = $('#cashBox');
+  var oBizFile = $('#o-bizfile');
+  var bizfileName = $('#bizfileName');
+  var GUEST_KEY = 'asung_guest_profile_v1';
+
+  function isTaxFree(item) {
+    return item && (item.sub === '수산물' || item.sub === '축산물' || item.sub === '농산물');
+  }
+
+  function renderOrderSplit() {
+    var box = $('#ordTaxSplit');
+    if (!box) return;
+    var taxSum = 0, freeSum = 0, quoteCnt = 0;
+    state.cart.forEach(function (c) {
+      var it = CARDS[c.id];
+      if (!it) return;
+      if (it.price === null) { quoteCnt += c.qty; return; }
+      if (isTaxFree(it)) freeSum += it.price * c.qty;
+      else taxSum += it.price * c.qty;
+    });
+    var rows = [];
+    if (taxSum > 0) rows.push('<div class="ord-split__row"><span>입금 계좌 (유한회사 아성투에버 · NH농협 355-0053-2515-23)</span><strong>' + won(taxSum) + '</strong></div>');
+    if (freeSum > 0) rows.push('<div class="ord-split__row"><span>입금 계좌 (아성투에버 무역 · 신협 132-100-980257)</span><strong>' + won(freeSum) + '</strong></div>');
+    if (quoteCnt > 0) rows.push('<div class="ord-split__row"><span>견적/상담 포함 품목</span><strong>' + quoteCnt + '건 (별도 단가 안내)</strong></div>');
+    if (!rows.length) rows.push('<div class="ord-split__row"><span>장바구니 품목 기준 과세/면세가 자동 구분됩니다.</span></div>');
+    box.innerHTML = rows.join('');
+  }
+
+  function loadGuestProfile() {
+    try {
+      var raw = localStorage.getItem(GUEST_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (p.name && $('#o-name')) $('#o-name').value = p.name;
+      if (p.tel && $('#o-tel')) $('#o-tel').value = p.tel;
+      if (p.addr && $('#o-addr')) $('#o-addr').value = p.addr;
+      if (p.payer && $('#o-payer')) $('#o-payer').value = p.payer;
+      if (p.bizno && $('#o-bizno')) $('#o-bizno').value = p.bizno;
+      if (p.taxmail && $('#o-taxmail')) $('#o-taxmail').value = p.taxmail;
+    } catch (e) {}
+  }
+
+  function openAuthModal() {
+    if (authBg) authBg.hidden = false;
+    if (authModal) authModal.hidden = false;
+  }
+  function closeAuthModal() {
+    if (authBg) authBg.hidden = true;
+    if (authModal) authModal.hidden = true;
+  }
+
+  if (authOpen) authOpen.addEventListener('click', openAuthModal);
+  if (authBg) authBg.addEventListener('click', closeAuthModal);
+  if (authClose) authClose.addEventListener('click', closeAuthModal);
+  if (ordSwitchAuth) ordSwitchAuth.addEventListener('click', openAuthModal);
+  if (btnGuestOrder) btnGuestOrder.addEventListener('click', function () {
+    closeAuthModal();
+    if (state.cart.length) openOrder();
+    else toast('게스트 주문 모드입니다. 상품을 담아 바로 주문해 보세요.');
+  });
+  if (btnGoogleLogin) btnGoogleLogin.addEventListener('click', function () {
+    toast('Google 로그인 연동 준비 중입니다! (OAuth 클라이언트 ID 연결 후 활성화)');
+  });
+
+  if (oBizFile) {
+    oBizFile.addEventListener('change', function () {
+      var f = oBizFile.files && oBizFile.files[0];
+      if (bizfileName) bizfileName.textContent = f ? ('선택된 파일: ' + f.name) : '신규 거래처는 사업자등록증 사본을 꼭 첨부해 주세요.';
+    });
+  }
+
+  $$('input[name="o-tax"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var v = r.value;
+      if (taxBox) taxBox.hidden = (v !== '발행 필요');
+      if (cashBox) cashBox.hidden = (v !== '현금영수증');
+    });
+  });
+
+
+  $$('input[name="o-cashapply"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var d = $('#cashDetail');
+      if (d) d.hidden = (r.value !== '발행');
+    });
+  });
+  $$('input[name="o-cashtype"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var lb = $('#cashNoLabel');
+      var inp = $('#o-cashno');
+      if (!lb || !inp) return;
+      if (r.value === '주민등록번호') {
+        lb.innerHTML = '주민등록번호 입력 <span class="req">*</span>';
+        inp.placeholder = '000000-0000000';
+      } else {
+        lb.innerHTML = '휴대폰 번호 입력 <span class="req">*</span>';
+        inp.placeholder = '010-0000-0000';
+      }
+    });
+  });
+
+  var chkBtn = $('#cartCheckout');
+  if (chkBtn) {
+    chkBtn.addEventListener('click', function () {
+      setTimeout(function () {
+        renderOrderSplit();
+        syncRightBankBox();
+        loadGuestProfile();
+      }, 30);
+    });
+  }
+
+
+  function syncRightBankBox() {
+    var box = document.querySelector('.bankbox');
+    if (!box) return;
+    var hasTax = false, hasFree = false;
+    state.cart.forEach(function (c) {
+      var it = CARDS[c.id];
+      if (!it) return;
+      if (isTaxFree(it)) hasFree = true;
+      else hasTax = true;
+    });
+    var accEl = box.querySelector('strong');
+    var ownEl = box.querySelector('span, p');
+    if (hasFree && !hasTax) {
+      if (accEl) accEl.textContent = '신협 132-100-980257';
+      if (ownEl) ownEl.textContent = '예금주 한성욱 (아성투에버 무역 · 면세)';
+    } else if (hasTax && hasFree) {
+      if (accEl) accEl.textContent = 'NH농협 355-0053-2515-23 / 신협 132-100-980257';
+      if (ownEl) ownEl.textContent = '과세: 유한회사 아성투에버 / 면세: 아성투에버 무역';
+    } else {
+      if (accEl) accEl.textContent = 'NH농협 355-0053-2515-23';
+      if (ownEl) ownEl.textContent = '예금주 유한회사 아성투에버 (과세)';
+    }
+  }
+
+  var origOpenOrder = (typeof openOrder === 'function') ? openOrder : null;
+  var ordFormEl = $('#orderForm');
+  if (ordFormEl) {
+    ordFormEl.addEventListener('submit', function () {
+      try {
+        var saveChk = $('#o-save-guest');
+        if (saveChk && saveChk.checked) {
+          localStorage.setItem(GUEST_KEY, JSON.stringify({
+            name: ($('#o-name') && $('#o-name').value || '').trim(),
+            tel: ($('#o-tel') && $('#o-tel').value || '').trim(),
+            addr: ($('#o-addr') && $('#o-addr').value || '').trim(),
+            payer: ($('#o-payer') && $('#o-payer').value || '').trim(),
+            bizno: ($('#o-bizno') && $('#o-bizno').value || '').trim(),
+            taxmail: ($('#o-taxmail') && $('#o-taxmail').value || '').trim()
+          }));
+        }
+      } catch (e) {}
+    });
+  }
 
   /* ---------- 초기 렌더 ---------- */
   renderCart();
