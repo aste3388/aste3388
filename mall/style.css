@@ -1179,3 +1179,81 @@ input[readonly]{background:var(--bg-soft)!important;color:var(--ink)}
   .ftr__entities{grid-template-columns:1fr}
   .ftr__dl{grid-template-columns:1fr}
 }
+
+/* Mobile banner & expandable category grid */
+.mbanner{display:none}
+@media (max-width:900px){
+  .acctbar{display:none!important}
+  .mbanner{display:block;padding:12px 14px 4px;background:#fff}
+  .mbanner__card{
+    border-radius:14px;padding:16px 18px;color:#fff;
+    background:linear-gradient(135deg,#1B4332 0%,#143326 62%,#8C1D40 100%);
+    box-shadow:0 6px 18px rgba(27,67,50,.14);
+  }
+  .mbanner__tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.16);color:#e6f4ea;margin-bottom:6px}
+  .mbanner__title{display:block;font-family:var(--serif);font-size:17px;line-height:1.35;font-weight:700;letter-spacing:-.02em}
+  .mbanner__sub{margin:6px 0 0;font-size:11.5px;color:rgba(255,255,255,.82)}
+  .mnav{display:block!important;padding:10px 14px 12px;background:#fff;border-bottom:1px solid var(--line)}
+  .mnav__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .mnav__grid .mchip{
+    width:100%;justify-content:center;text-align:center;padding:9px 6px;border-radius:10px;
+    font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#f8f9f8;color:var(--ink)
+  }
+  .mnav__grid .mchip.is-on{background:var(--green);color:#fff;border-color:var(--green)}
+  .mchip__arr{font-size:10px;opacity:.8;margin-left:2px}
+  .msub{margin-top:8px;padding:10px;border-radius:12px;background:#f4f7f5;border:1px solid #d9e5dd}
+  .msub[hidden]{display:none!important}
+  .msub__group{display:flex;flex-wrap:wrap;gap:6px}
+  .msub__group[hidden]{display:none!important}
+  .msub__btn{
+    padding:6px 11px;border-radius:999px;border:1px solid #cfdcd3;background:#fff;
+    color:var(--ink);font-size:12px;font-weight:600;cursor:pointer
+  }
+  .msub__btn.is-on{background:var(--wine);color:#fff;border-color:var(--wine)}
+}
+
+/* Mobile header non-overlap & bright lifestyle photo banner */
+@media (max-width:900px){
+  .hd__in{gap:6px;padding:0 10px!important}
+  .hd__left{gap:6px;min-width:0;flex:1 1 auto}
+  .navbtn{padding:6px 8px!important;min-width:34px;justify-content:center}
+  .navbtn span{display:none!important}
+  .brand{gap:6px;min-width:0}
+  .brand__symbol{width:28px!important;height:28px!important;flex:0 0 28px}
+  .brand__name{font-size:14.5px!important;white-space:nowrap}
+  .brand__mall{font-size:12px!important;padding:1px 5px!important}
+  .brand__eng{font-size:8px!important;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px}
+  .hd__act{gap:5px!important;flex:0 0 auto}
+  .authbtn{padding:5px 8px!important;font-size:11.5px!important;white-space:nowrap}
+  .cartbtn{padding:5px 8px!important}
+  .cartbtn__t{display:none!important}
+
+  .mbanner__card{
+    position:relative;overflow:hidden;min-height:132px;
+    display:flex;flex-direction:column;justify-content:center;
+    background:
+      linear-gradient(95deg, rgba(20,51,38,.90) 0%, rgba(20,51,38,.62) 52%, rgba(20,51,38,.12) 100%),
+      url('assets/mob-banner-hero.webp') center right / cover no-repeat !important;
+  }
+  .mbanner__title{text-shadow:0 1px 6px rgba(0,0,0,.35);max-width:66%}
+  .mbanner__sub{text-shadow:0 1px 4px rgba(0,0,0,.35);max-width:68%}
+}
+
+@media (max-width:900px){
+  .mnav__grid--4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .mnav__grid--4 .mchip{font-size:12px;padding:9px 3px;white-space:nowrap}
+  .msub__btn--pass{border-color:var(--green);color:var(--green);background:#eef5f0}
+}
+
+.secdiv{grid-column:1 / -1;font-size:13.5px;font-weight:700;color:var(--green);padding:4px 2px 2px;border-bottom:1.5px solid #dbe6df;margin-bottom:2px}
+
+.card__img{aspect-ratio:4/3;overflow:hidden;background:#f3f5f4}
+.card__img img{width:100%;height:100%;object-fit:cover;display:block}
+
+.langbtn{
+  padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:var(--green);font-size:11.5px;font-weight:700;
+  cursor:pointer;white-space:nowrap
+}
+.langbtn.is-en{background:var(--green);color:#fff;border-color:var(--green)}
+@media (max-width:900px){.langbtn{padding:5px 8px;font-size:11px}}

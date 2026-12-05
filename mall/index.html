@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://aste3388.github.io/aste3388/mall/" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="style.css?v=20261206a" />
+<link rel="stylesheet" href="style.css?v=20261206b" />
 </head>
 <body>
 
@@ -36,6 +36,7 @@
 
     <div class="hd__act">
       <span class="hd__motto">Beyond Commerce, Building Together</span>
+      <button class="langbtn" id="langToggle" type="button" aria-label="Switch language">EN</button>
       <button class="authbtn" id="authOpen" type="button">👤 로그인</button>
       <button class="cartbtn" id="cartOpen" type="button" aria-label="장바구니 열기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7V5.6A3 3 0 0 1 12 3a3 3 0 0 1 3 2.6V7"/></svg>
@@ -65,14 +66,33 @@
   </div>
 </div>
 
-<!-- ============ 모바일 퀵 카테고리 ============ -->
-<nav class="mnav" id="top" aria-label="모바일 빠른 카테고리">
-  <div class="mnav__scroll">
+<!-- ============ 모바일 상단 광고 / 브랜드 배너 ============ -->
+<section class="mbanner" id="mobAdBanner" aria-label="브랜드 및 프로모션 배너">
+  <div class="mbanner__card">
+    <span class="mbanner__tag">ASUNGTWOEVER · BRAND</span>
+    <strong class="mbanner__title">혼자 버티던 장사는 이제 그만,<br>함께 여는 내일로</strong>
+    <p class="mbanner__sub">마케팅 교육 · AI 자동화 · 식자재 최저가 직공급</p>
+  </div>
+</section>
+
+<!-- ============ 모바일 대분류 · 소분류 카테고리 ============ -->
+<nav class="mnav" id="top" aria-label="모바일 카테고리">
+  <div class="mnav__grid mnav__grid--4">
     <button class="mchip is-on" type="button" data-nav="notice">공지사항</button>
     <button class="mchip" type="button" data-nav="about">기업 소개</button>
-    <button class="mchip" type="button" data-nav="edu">교육</button>
-    <button class="mchip" type="button" data-nav="fnb">F&amp;B</button>
-    <button class="mchip" type="button" data-nav="pass">마스터 패스</button>
+    <button class="mchip" type="button" data-nav="academy">아카데미</button>
+    <button class="mchip mchip--has" type="button" data-nav="fnb" data-mgroup="fnb">종합식자재 <span class="mchip__arr">▾</span></button>
+  </div>
+  <div class="msub" id="mobSubWrap" hidden>
+    <div class="msub__group" data-msub="fnb" hidden>
+      <button type="button" class="msub__btn" data-nav="fnb">종합식자재 전체</button>
+      <button type="button" class="msub__btn" data-nav="sub:농산품">농산품</button>
+      <button type="button" class="msub__btn" data-nav="sub:수산품">수산품</button>
+      <button type="button" class="msub__btn" data-nav="sub:축산품">축산품</button>
+      <button type="button" class="msub__btn" data-nav="sub:공산품">공산품</button>
+      <button type="button" class="msub__btn" data-nav="sub:가공식품">가공식품</button>
+      <button type="button" class="msub__btn" data-nav="sub:잡화">잡화</button>
+    </div>
   </div>
 </nav>
 
@@ -118,7 +138,7 @@
       <div class="sgroup is-open" data-group-box="fnb">
         <div class="sgroup__hd">
           <button class="sgroup__go" type="button" data-nav="fnb">
-            <span class="sgroup__k">F&amp;B</span>
+            <span class="sgroup__k">종합식자재</span>
             <em class="sgroup__cnt">18</em>
           </button>
           <button class="sgroup__tog" type="button" aria-label="F&B 소분류 접기/펼치기" aria-expanded="true">▾</button>
@@ -252,7 +272,7 @@
           <li class="nlist__row">
             <span class="nlist__date">2026.12.05</span>
             <span class="nlist__cat">입고</span>
-            <strong class="nlist__title">F&amp;B 수산물 · 축산물 · 농산물 · 소스 · 밀키트 · 카페 · 베이커리 B2B 견적 창구 오픈</strong>
+            <strong class="nlist__title">종합식자재 수산물 · 축산물 · 농산물 · 소스 · 밀키트 · 카페 · 베이커리 B2B 견적 창구 오픈</strong>
             <span class="nlist__note">산지 · OEM</span>
           </li>
         </ul>
@@ -292,11 +312,9 @@
 
         <!-- ① 아카데미 -->
         <article class="card" data-id="edu-oneday" data-group="edu" data-sub="edu-monthly" data-cat="edu" data-cat-label="아카데미 · 마케팅 교육" data-price="49000" data-unit="1인" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--edu"><span class="tile__k">원데이</span><span class="tile__u">ZOOM · 90MIN</span></div>
-          </div>
+          <div class="card__img"><img src="assets/thumb-oneday.webp" alt="원데이 클래스" loading="lazy" /></div>
           <div class="card__body">
-            <h3 class="card__name">장마키 셀프 마케팅 원데이 클래스</h3>
+            <h3 class="card__name">원데이 클래스</h3>
             <p class="card__spec">금 21:00 · 90분</p>
             <div class="card__foot">
               <p class="price"><strong>49,000</strong><span class="won">원</span></p>
@@ -306,11 +324,9 @@
         </article>
 
         <article class="card" data-id="edu-regular" data-group="edu" data-sub="edu-academy" data-cat="edu" data-cat-label="아카데미 · 마케팅 교육" data-price="990000" data-unit="1인" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--reg"><span class="tile__k">정규 4일</span><span class="tile__u">12 HOURS</span></div>
-          </div>
+          <div class="card__img"><img src="assets/thumb-regular.webp" alt="정규 아카데미 (4일 코스)" loading="lazy" /></div>
           <div class="card__body">
-            <h3 class="card__name">장마키 셀프 마케팅 정규 4일 과정</h3>
+            <h3 class="card__name">정규 아카데미 (4일 코스)</h3>
             <p class="card__spec">월~목 21:00 · 12시간</p>
             <div class="card__foot">
               <p class="price"><strong>990,000</strong><span class="won">원</span></p>
@@ -321,12 +337,9 @@
 
         <!-- ② 10대 마스터 패스 -->
         <article class="card" data-id="pass-all" data-group="pass" data-sub="pass-all" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="150000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <span class="tag">추천</span>
-            <div class="tile tile--all"><span class="tile__k">10</span><span class="tile__u">ALL IN ONE</span></div>
-          </div>
+          <div class="card__img"><img src="assets/thumb-masterbiz.webp" alt="10대 마스터 비즈 패스 올인원" loading="lazy" /></div>
           <div class="card__body">
-            <h3 class="card__name">10대 마스터 패스 올인원</h3>
+            <h3 class="card__name">10대 마스터 비즈 패스 올인원</h3>
             <p class="card__spec">10종 통합 · 월 구독</p>
             <div class="card__foot">
               <p class="price"><strong>150,000</strong><span class="won">원</span><em>/ 월</em></p>
@@ -335,413 +348,259 @@
           </div>
         </article>
 
-        <article class="card" data-id="pass-grad" data-group="pass" data-sub="pass-all" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="43000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--grad"><span class="tile__k">43,000</span><span class="tile__u">GRADUATE RATE</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">수료생 전용 올인원</h3>
-            <p class="card__spec">정규 4일 수료생 · 월 구독</p>
-            <div class="card__foot">
-              <p class="price"><strong>43,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-biz" data-group="pass" data-sub="pass-biz" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="50000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">01</span><span class="tile__u">BIZ PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">비즈패스</h3>
-            <p class="card__spec">정책자금 · 세무</p>
-            <div class="card__foot">
-              <p class="price"><strong>50,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-rank" data-group="pass" data-sub="pass-rank" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">02</span><span class="tile__u">RANKING PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">랭킹패스</h3>
-            <p class="card__spec">키워드 · 순위 추적</p>
-            <div class="card__foot">
-              <p class="price"><strong>30,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-local" data-group="pass" data-sub="pass-local" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">03</span><span class="tile__u">LOCAL PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">로컬패스</h3>
-            <p class="card__spec">상권 · 경쟁사 분석</p>
-            <div class="card__foot">
-              <p class="price"><strong>30,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-check" data-group="pass" data-sub="pass-check" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="20000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">04</span><span class="tile__u">CHECK PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">체크패스</h3>
-            <p class="card__spec">인허가 사전 판정</p>
-            <div class="card__foot">
-              <p class="price"><strong>20,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-walk" data-group="pass" data-sub="pass-walk" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="50000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">05</span><span class="tile__u">WORKING PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">워킹패스</h3>
-            <p class="card__spec">구인 · 급여 정산</p>
-            <div class="card__foot">
-              <p class="price"><strong>50,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-insu" data-group="pass" data-sub="pass-insu" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="20000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">06</span><span class="tile__u">INSURE PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">인슈패스</h3>
-            <p class="card__spec">의무 · 배상보험</p>
-            <div class="card__foot">
-              <p class="price"><strong>20,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-art" data-group="pass" data-sub="pass-art" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="100000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">07</span><span class="tile__u">ART PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">아트패스</h3>
-            <p class="card__spec">디자인 · 공간</p>
-            <div class="card__foot">
-              <p class="price"><strong>100,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-sign" data-group="pass" data-sub="pass-sign" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="30000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">08</span><span class="tile__u">SIGN PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">싸인패스</h3>
-            <p class="card__spec">비대면 전자계약</p>
-            <div class="card__foot">
-              <p class="price"><strong>30,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-music" data-group="pass" data-sub="pass-music" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="100000" data-unit="월" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--pass"><span class="tile__k">09</span><span class="tile__u">MUSIC PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">뮤직패스</h3>
-            <p class="card__spec">매장 BGM · 기념일송</p>
-            <div class="card__foot">
-              <p class="price"><strong>100,000</strong><span class="won">원</span><em>/ 월</em></p>
-              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="card" data-id="pass-mind" data-group="pass" data-sub="pass-mind" data-cat="pass" data-cat-label="장마키 10대 마스터 패스" data-price="0" data-unit="체험" data-mode="order">
-          <div class="card__media">
-            <div class="tile tile--free"><span class="tile__k">FREE</span><span class="tile__u">MIND PASS</span></div>
-          </div>
-          <div class="card__body">
-            <h3 class="card__name">마인드패스</h3>
-            <p class="card__spec">사주 × MBTI 리포트</p>
-            <div class="card__foot">
-              <p class="price"><strong>무료</strong></p>
-              <button class="btn btn--sm btn--wine" type="button" data-act="add">체험</button>
-            </div>
-          </div>
-        </article>
-
         <!-- ③ 프리미엄 수산물 -->
-        <article class="card" data-id="sea-crab-f" data-group="fnb" data-sub="fnb-sea" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="sea-crab-f" data-group="fnb" data-sub="수산품" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <img src="assets/img/crab.webp" alt="연평도 급랭 암꽃게" width="760" height="506" loading="lazy" />
           </div>
           <div class="card__body">
             <h3 class="card__name">연평도 급랭 암꽃게</h3>
-            <p class="card__spec">원물 · 박스</p>
+            <p class="card__spec">냉동 · 국내산(연평도) · 10kg/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>싯가 · B2B 문의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="sea-crab-m" data-group="fnb" data-sub="fnb-sea" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="sea-crab-m" data-group="fnb" data-sub="수산품" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--sea"><span class="tile__k">수꽃게</span><span class="tile__u">FROZEN</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">연평도 급랭 수꽃게</h3>
-            <p class="card__spec">업소용 · 박스</p>
+            <p class="card__spec">냉동 · 국내산(연평도) · 10kg/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>싯가 · B2B 문의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="sea-crab-gold" data-group="fnb" data-sub="fnb-sea" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="sea-crab-gold" data-group="fnb" data-sub="수산품" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="135000" data-unit="박스" data-mode="buy">
           <div class="card__media">
             <div class="tile tile--gold"><span class="tile__k">황금꽃게</span><span class="tile__u">JEJU</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">제주 황금꽃게</h3>
-            <p class="card__spec">원물 · 소분</p>
+            <p class="card__spec">냉동 · 국내산(제주) · 10kg(6단)/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
-              <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
+              <p class="price"><strong>135,000</strong><span>원</span></p>
+              <button class="btn btn--sm btn--green" type="button" data-act="add">담기</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="sea-gejang" data-group="fnb" data-sub="fnb-mealkit" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
+        <article class="card" data-id="sea-gejang" data-group="fnb" data-sub="가공식품" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
           <div class="card__media">
             <img src="assets/img/gejang.webp" alt="특제 간장게장" width="760" height="506" loading="lazy" />
           </div>
           <div class="card__body">
             <h3 class="card__name">특제 간장게장</h3>
-            <p class="card__spec">소분 · 용기</p>
+            <p class="card__spec">냉동 · 국내산 · 1kg/용기</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="sea-yangnyeom" data-group="fnb" data-sub="fnb-mealkit" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
+        <article class="card" data-id="sea-yangnyeom" data-group="fnb" data-sub="가공식품" data-cat="sea" data-cat-label="프리미엄 수산물 · 갑각류" data-price="0" data-unit="용기" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--wine"><span class="tile__k">양념게장</span><span class="tile__u">SPICY</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">특제 양념게장</h3>
-            <p class="card__spec">소분 · 용기</p>
+            <p class="card__spec">냉동 · 국내산 · 1kg/용기</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
         <!-- ④ 업소용 벌크 수산 -->
-        <article class="card" data-id="bulk-agui-tail" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-agui-tail" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <img src="assets/img/agui.webp" alt="아귀꼬리 순살" width="760" height="506" loading="lazy" />
           </div>
           <div class="card__body">
             <h3 class="card__name">아귀꼬리 순살</h3>
-            <p class="card__spec">냉동 · 박스</p>
+            <p class="card__spec">냉동 · 수입산 · 10kg/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="bulk-agui" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-agui" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">통아귀</span><span class="tile__u">WHOLE</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">통아귀</h3>
-            <p class="card__spec">손질 상담 · 박스</p>
+            <p class="card__spec">냉동 · 수입산 · 10kg/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="bulk-myeongran" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
+        <article class="card" data-id="bulk-myeongran" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">명란</span><span class="tile__u">7.5KG PAN</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">명란</h3>
-            <p class="card__spec">냉동 · 7.5kg 팬</p>
+            <p class="card__spec">냉동 · 수입산 · 7.5kg/팬</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="bulk-goniba" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
+        <article class="card" data-id="bulk-goniba" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="팬" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">명태곤이</span><span class="tile__u">7.5KG PAN</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">명태곤이</h3>
-            <p class="card__spec">냉동 · 7.5kg 팬</p>
+            <p class="card__spec">냉동 · 수입산 · 7.5kg/팬</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="bulk-shrimp" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-shrimp" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">새우</span><span class="tile__u">PERU · SIZED</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">페루 새우</h3>
-            <p class="card__spec">사이즈별 · 박스</p>
+            <p class="card__spec">냉동 · 수입산(페루) · 박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="bulk-hwangge" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-hwangge" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">절단황게</span><span class="tile__u">CUT · FROZEN</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">절단황게</h3>
-            <p class="card__spec">냉동 절단 · 박스</p>
+            <p class="card__spec">냉동 · 국내산 · 10kg(3~8단)/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="bulk-tenpura" data-group="fnb" data-sub="fnb-sea" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="bulk-tenpura" data-group="fnb" data-sub="수산품" data-cat="bulk" data-cat-label="업소용 벌크 수산" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--bulk"><span class="tile__k">덴뿌라</span><span class="tile__u">FRY · BULK</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">덴뿌라새우</h3>
-            <p class="card__spec">튀김용 · 박스</p>
+            <p class="card__spec">냉동 · 수입산 · 6kg(300g×20)/박스</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
         <!-- ⑤ 식자재 · 음료 · 소스 -->
-        <article class="card" data-id="food-juice" data-group="fnb" data-sub="fnb-cafe" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="food-juice" data-group="fnb" data-sub="가공식품" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--food"><span class="tile__k">과일주스</span><span class="tile__u">NEURU</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">느루 과일주스</h3>
-            <p class="card__spec">업소용 · 박스</p>
+            <p class="card__spec">상온 · 국내산 · 1박스(입수별)</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="food-sauce" data-group="fnb" data-sub="fnb-sauce" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="개" data-mode="inquiry">
+        <article class="card" data-id="food-sauce" data-group="fnb" data-sub="가공식품" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="개" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--food"><span class="tile__k">소스 60</span><span class="tile__u">CUSTOM OEM</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">업소용 특제 소스 60종</h3>
-            <p class="card__spec">맞춤 OEM</p>
+            <p class="card__spec">상온 · 국내산 · 2kg·10kg/말통</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="fnb-meat-b2b" data-group="fnb" data-sub="fnb-meat" data-cat="food" data-cat-label="F&B · 축산물" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="fnb-meat-b2b" data-group="fnb" data-sub="축산품" data-cat="food" data-cat-label="F&B · 축산물" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <span class="tag tag--soon">준비 중 · B2B 단가</span>
             <div class="tile tile--food"><span class="tile__k">축산물</span><span class="tile__u">MEAT · B2B</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">업소용 한우 · 돈육 · 수입육</h3>
-            <p class="card__spec">정육 · 세절 · 업소 맞춤 단가</p>
+            <p class="card__spec">냉동·냉장 · 국내산·수입산 · 박스</p>
             <div class="card__foot">
-              <p class="price price--inq"><strong>B2B 단가 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--line" type="button" data-act="inq">견적</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="fnb-agri-b2b" data-group="fnb" data-sub="fnb-agri" data-cat="food" data-cat-label="F&B · 농산물" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="fnb-agri-b2b" data-group="fnb" data-sub="농산품" data-cat="food" data-cat-label="F&B · 농산물" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <span class="tag tag--soon">준비 중 · B2B 단가</span>
             <div class="tile tile--food"><span class="tile__k">농산물</span><span class="tile__u">AGRI · FRESH</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">업소용 채소 · 양념 · 농산물</h3>
-            <p class="card__spec">산지 직배송 · 전처리 상담</p>
+            <p class="card__spec">상온·냉장 · 국내산·수입산 · 박스</p>
             <div class="card__foot">
-              <p class="price price--inq"><strong>B2B 단가 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--line" type="button" data-act="inq">견적</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="fnb-bakery-b2b" data-group="fnb" data-sub="fnb-bakery" data-cat="food" data-cat-label="F&B · 베이커리" data-price="0" data-unit="박스" data-mode="inquiry">
+        <article class="card" data-id="fnb-bakery-b2b" data-group="fnb" data-sub="가공식품" data-cat="food" data-cat-label="F&B · 베이커리" data-price="0" data-unit="박스" data-mode="inquiry">
           <div class="card__media">
             <span class="tag tag--soon">준비 중 · B2B 단가</span>
             <div class="tile tile--food"><span class="tile__k">베이커리</span><span class="tile__u">BAKERY · OEM</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">카페 · 베이커리 냉동생지 · 디저트</h3>
-            <p class="card__spec">카페 사이드 · 업소용 벌크</p>
+            <p class="card__spec">냉동·상온 · 국내산·수입산 · 박스</p>
             <div class="card__foot">
-              <p class="price price--inq"><strong>B2B 단가 문의</strong></p>
+              <p class="price price--ask"><strong>단가 협의</strong></p>
               <button class="btn btn--sm btn--line" type="button" data-act="inq">견적</button>
             </div>
           </div>
         </article>
 
-        <article class="card" data-id="food-wfs" data-group="fnb" data-sub="fnb-meat fnb-agri" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="품목" data-mode="inquiry">
+        <article class="card" data-id="food-wfs" data-group="fnb" data-sub="농산품 수산품 축산품 공산품 가공식품 잡화" data-cat="food" data-cat-label="식자재 · 음료 · 소스 OEM" data-price="0" data-unit="품목" data-mode="inquiry">
           <div class="card__media">
             <div class="tile tile--food"><span class="tile__k">2만</span><span class="tile__u">FULFILLMENT</span></div>
           </div>
           <div class="card__body">
             <h3 class="card__name">삼성웰스토리 2만 품목</h3>
-            <p class="card__spec">B2B 풀필먼트</p>
+            <p class="card__spec">상온·냉동 · 국내산·수입산 · 전규격</p>
             <div class="card__foot">
-              <p class="price price--ask"><strong>견적 문의</strong></p>
+              <p class="price price--ask"><strong>최저가 견적</strong></p>
               <button class="btn btn--sm btn--wine" type="button" data-act="inquiry">문의</button>
             </div>
           </div>
@@ -1232,7 +1091,7 @@
   <div class="talkbox__chips" id="talkChips">
     <button type="button" class="tchip" data-tchip="원데이 클래스 수강 문의드립니다.">원데이 문의</button>
     <button type="button" class="tchip" data-tchip="정규 4일 및 VIP 조건 문의드립니다.">정규 · VIP</button>
-    <button type="button" class="tchip" data-tchip="F&amp;B 수산물·식자재 B2B 단가 문의드립니다.">F&amp;B 단가</button>
+    <button type="button" class="tchip" data-tchip="종합식자재 수산물·식자재 B2B 단가 문의드립니다.">F&amp;B 단가</button>
     <button type="button" class="tchip" data-tchip="제안 및 업무 협약 문의드립니다.">제안 · 협약</button>
   </div>
 
@@ -1249,6 +1108,6 @@
 </section>
 
 <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-<script src="app.js?v=20261206a"></script>
+<script src="app.js?v=20261206b"></script>
 </body>
 </html>

@@ -314,9 +314,16 @@
     'about': ['아성투에버 · 장마키', '장사 마스터키 · 기업 소개'],
     'notice': ['장사 마스터키 자사몰', '공지사항'],
     'edu': ['대분류 · 교육', '교육 전체'],
+    'academy': ['아카데미 · 마스터 패스', '원데이 · 정규 아카데미 & 마스터 패스'],
     'sub:edu-academy': ['교육 > 아카데미', '아카데미 (정규 4일)'],
     'sub:edu-monthly': ['교육 > 월간 특강', '월간 특강 (원데이)'],
-    'fnb': ['대분류 · F&B', 'F&B 전체'],
+    'fnb': ['대분류 · 종합식자재', '종합식자재 전체'],
+    'sub:잡화': ['종합식자재 · 잡화', '잡화'],
+    'sub:가공식품': ['종합식자재 · 가공식품', '가공식품'],
+    'sub:공산품': ['종합식자재 · 공산품', '공산품'],
+    'sub:축산품': ['종합식자재 · 축산품', '축산품'],
+    'sub:수산품': ['종합식자재 · 수산품', '수산품'],
+    'sub:농산품': ['종합식자재 · 농산품', '농산품'],
     'sub:fnb-sea': ['F&B > 수산물', '수산물'],
     'sub:fnb-meat': ['F&B > 축산물', '축산물'],
     'sub:fnb-agri': ['F&B > 농산물', '농산물'],
@@ -409,6 +416,9 @@
           var sub = key.slice(4);
           var csubs = (c.getAttribute('data-sub') || '').split(/\s+/);
           on = csubs.indexOf(sub) !== -1;
+        } else if (key === 'academy') {
+          var g = c.getAttribute('data-group');
+          on = (g === 'edu' || g === 'pass');
         } else {
           on = c.getAttribute('data-group') === key;
         }
@@ -1806,6 +1816,122 @@
       } else {
         toast('주소 검색 모듈을 불러오는 중입니다. 잠시 후 다시 눌러 주세요.');
       }
+    });
+  }
+
+
+  /* ---------- 모바일 대분류 클릭 시 소분류 펼침 ---------- */
+  var mobSubWrap = $('#mobSubWrap');
+  $$('.mnav__grid .mchip').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var grp = btn.getAttribute('data-mgroup');
+      if (!mobSubWrap) return;
+      if (!grp) {
+        mobSubWrap.hidden = true;
+        $$('.msub__group').forEach(function (g) { g.hidden = true; });
+        return;
+      }
+      var target = mobSubWrap.querySelector('[data-msub="' + grp + '"]');
+      var wasOpen = target && !target.hidden && !mobSubWrap.hidden;
+      $$('.msub__group').forEach(function (g) { g.hidden = true; });
+      if (wasOpen) {
+        mobSubWrap.hidden = true;
+      } else if (target) {
+        mobSubWrap.hidden = false;
+        target.hidden = false;
+      }
+    });
+  });
+  $$('.msub__btn').forEach(function (subBtn) {
+    subBtn.addEventListener('click', function () {
+      $$('.msub__btn').forEach(function (b) { b.classList.remove('is-on'); });
+      subBtn.classList.add('is-on');
+      var nav = subBtn.getAttribute('data-nav');
+      if (nav && nav.indexOf('item:') === 0) {
+        var itemId = nav.slice(5);
+        if (typeof openDetail === 'function') openDetail(itemId);
+        else location.hash = '#item-' + itemId;
+      } else if (typeof navigate === 'function' && nav) {
+        navigate(nav);
+      }
+    });
+  });
+
+
+
+  /* ---------- KR / EN 다국어 전환 ---------- */
+  var curLang = 'ko';
+  var langBtn = $('#langToggle');
+  var KO_EN_MAP = {
+    '공지사항': 'Notices',
+    '기업 소개': 'About',
+    '아카데미': 'Academy',
+    '종합식자재': 'F&B Supply',
+    '종합식자재 전체': 'All F&B',
+    '농산품': 'Produce',
+    '수산품': 'Seafood',
+    '축산품': 'Livestock',
+    '공산품': 'Industrial',
+    '가공식품': 'Processed',
+    '잡화': 'General',
+    '👤 로그인': '👤 Sign In',
+    '담기': 'Add',
+    '문의': 'Inquire',
+    '원데이 클래스': 'One-Day Class',
+    '정규 아카데미 (4일 코스)': 'Regular Academy (4-Day)',
+    '10대 마스터 비즈 패스 올인원': '10 Master Biz Pass All-in-One',
+    '연평도 급랭 암꽃게': 'Yeonpyeong Frozen Female Crab',
+    '연평도 급랭 수꽃게': 'Yeonpyeong Frozen Male Crab',
+    '제주 황금꽃게': 'Jeju Golden Crab',
+    '아귀꼬리 순살': 'Boneless Monkfish Tail',
+    '통아귀': 'Whole Monkfish',
+    '특제 간장게장': 'Soy Sauce Marinated Crab',
+    '특제 양념게장': 'Spicy Marinated Crab',
+    '주문서 제출 · 입금 안내 받기': 'Submit Order · Get Bank Info',
+    '싯가 · B2B 문의': 'Market Price · B2B',
+    '단가 협의': 'Quote Inquiry',
+    '최저가 견적': 'Best B2B Quote'
+  };
+  var EN_KO_MAP = {};
+  Object.keys(KO_EN_MAP).forEach(function (k) { EN_KO_MAP[KO_EN_MAP[k]] = k; });
+
+  function applyLanguage(lang) {
+    curLang = lang;
+    if (langBtn) {
+      langBtn.textContent = lang === 'en' ? 'KR' : 'EN';
+      langBtn.classList.toggle('is-en', lang === 'en');
+    }
+    var bTitle = $('.mbanner__title');
+    var bSub = $('.mbanner__sub');
+    if (bTitle) {
+      bTitle.innerHTML = lang === 'en'
+        ? 'No More Struggling Alone,<br>Growing Together Tomorrow'
+        : '혼자 버티던 장사는 이제 그만,<br>함께 여는 내일로';
+    }
+    if (bSub) {
+      bSub.textContent = lang === 'en'
+        ? 'Marketing Academy · AI Automation · Direct Wholesale F&B'
+        : '마케팅 교육 · AI 자동화 · 식자재 최저가 직공급';
+    }
+    var dict = lang === 'en' ? KO_EN_MAP : EN_KO_MAP;
+    $$('.mchip, .msub__btn, .authbtn, .card__name, .card__foot .btn, .price--ask strong, #orderForm button[type="submit"]').forEach(function (el) {
+      // preserve arrow span inside mchip
+      var arr = el.querySelector('.mchip__arr');
+      var raw = arr ? el.childNodes[0].textContent.trim() : el.textContent.trim();
+      if (dict[raw]) {
+        if (arr) el.childNodes[0].textContent = dict[raw] + ' ';
+        else el.textContent = dict[raw];
+      }
+    });
+    var vTitle = $('#crumbTitle');
+    if (vTitle && dict[vTitle.textContent.trim()]) vTitle.textContent = dict[vTitle.textContent.trim()];
+    var talkBtn = $('#talkFab');
+    if (talkBtn) talkBtn.innerHTML = lang === 'en' ? '💬 Live Chat' : '💬 톡 문의';
+  }
+
+  if (langBtn) {
+    langBtn.addEventListener('click', function () {
+      applyLanguage(curLang === 'ko' ? 'en' : 'ko');
     });
   }
 
