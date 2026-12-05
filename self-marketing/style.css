@@ -158,6 +158,9 @@ em{font-style:normal}
   padding-top:26px;border-top:1px solid var(--line-d);
 }
 .hero__slogan em{color:var(--gold-l);font-weight:700}
+/* 제목 끝 구두점(골드) 자간 보정 */
+.hero__h1 .gold,.turn__q .gold,.apply__copy h2 .gold{margin-left:-.08em}
+
 .hero__slogan strong{color:#fff}
 .hero__sum{margin-top:30px;display:grid;gap:12px;max-width:640px}
 .hero__sum li{
