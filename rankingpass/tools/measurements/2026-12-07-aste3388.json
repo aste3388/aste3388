@@ -1,0 +1,655 @@
+{
+ "blog": "aste3388",
+ "blogName": "장마키 | 장사 마스터키",
+ "method": "네이버 PC 통합검색 블로그 탭(정확도순) 비로그인 · 광고 제외 · Playwright",
+ "measuredAt": "2026-12-07 00:12",
+ "limit": 50,
+ "keywords": 60,
+ "inside": 11,
+ "results": {
+  "주류도매": {
+   "kw": "주류도매",
+   "group": "주류 도매",
+   "rank": 9,
+   "foundAt": 9,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224479136512",
+    "title": "주류 도매, 같은 소주인데 왜 단가가 다를까요? 단가 낮추는 두 가지 노하우새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "주류도매상": {
+   "kw": "주류도매상",
+   "group": "주류 도매",
+   "rank": 28,
+   "foundAt": 28,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224478644126",
+    "title": "수도권 업소용 주류 납품 주류 도매상, 4,000여 종 주 4회 배송 생맥주 냉각기까지새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "주류업체": {
+   "kw": "주류업체",
+   "group": "주류 도매",
+   "rank": 6,
+   "foundAt": 6,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224480475227",
+    "title": "주류 업체 고르는 기준, 낮은 단가보다 중요한 매출 컨설팅과 맞춤 설계새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "주류배송": {
+   "kw": "주류배송",
+   "group": "주류 도매",
+   "rank": 28,
+   "foundAt": 28,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224478644126",
+    "title": "수도권 업소용 주류 납품 주류 도매상, 4,000여 종 주 4회 배송 생맥주 냉각기까지새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "수박주스": {
+   "kw": "수박주스",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "수박주스1L": {
+   "kw": "수박주스1L",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "수박주스원액": {
+   "kw": "수박주스원액",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용수박주스": {
+   "kw": "업소용수박주스",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 29,
+   "status": 200,
+   "measuredAt": null
+  },
+  "카페수박주스": {
+   "kw": "카페수박주스",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동수박주스": {
+   "kw": "냉동수박주스",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "수박주스베이스": {
+   "kw": "수박주스베이스",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "망고주스1L": {
+   "kw": "망고주스1L",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "파인애플주스1L": {
+   "kw": "파인애플주스1L",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "토마토주스1L": {
+   "kw": "토마토주스1L",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "라임주스1L": {
+   "kw": "라임주스1L",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "용과주스1L": {
+   "kw": "용과주스1L",
+   "group": "수박주스·과일주스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동아보카도": {
+   "kw": "냉동아보카도",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "아보카도다이스": {
+   "kw": "아보카도다이스",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "아보카도다이스1kg": {
+   "kw": "아보카도다이스1kg",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 29,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용아보카도": {
+   "kw": "업소용아보카도",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "망고다이스": {
+   "kw": "망고다이스",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동망고다이스": {
+   "kw": "냉동망고다이스",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "아이스망고다이스": {
+   "kw": "아이스망고다이스",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 29,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용냉동망고": {
+   "kw": "업소용냉동망고",
+   "group": "과일 다이스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "생선까스": {
+   "kw": "생선까스",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용생선까스": {
+   "kw": "업소용생선까스",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동생선까스": {
+   "kw": "냉동생선까스",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "대용량생선까스": {
+   "kw": "대용량생선까스",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "급식생선까스": {
+   "kw": "급식생선까스",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "생선까스도매": {
+   "kw": "생선까스도매",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "생선까스2.5kg": {
+   "kw": "생선까스2.5kg",
+   "group": "업소용 생선까스",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "메로구이도매": {
+   "kw": "메로구이도매",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용메로": {
+   "kw": "업소용메로",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "오만둥이": {
+   "kw": "오만둥이",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "오만둥이10kg": {
+   "kw": "오만둥이10kg",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "절단쭈꾸미": {
+   "kw": "절단쭈꾸미",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용쭈꾸미": {
+   "kw": "업소용쭈꾸미",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "쭈꾸미도매": {
+   "kw": "쭈꾸미도매",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "낙지다리": {
+   "kw": "낙지다리",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "낙지다리도매": {
+   "kw": "낙지다리도매",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "바지락살": {
+   "kw": "바지락살",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "바지락살10kg": {
+   "kw": "바지락살10kg",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "가오리날개": {
+   "kw": "가오리날개",
+   "group": "초고마진 수산물",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동꽃게10kg": {
+   "kw": "냉동꽃게10kg",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 29,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용냉동꽃게": {
+   "kw": "업소용냉동꽃게",
+   "group": "꽃게·아구·오징어",
+   "rank": 1,
+   "foundAt": 1,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224502210065",
+    "title": "업소용 냉동 꽃게(원물·절단), 수율 좋은 꽃게 선별부터 해동 노하우·간장게장 소스 황금레시피까지 총정리새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동꽃게도매": {
+   "kw": "냉동꽃게도매",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 28,
+   "status": 200,
+   "measuredAt": null
+  },
+  "통꽃게4kg": {
+   "kw": "통꽃게4kg",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 8,
+   "status": 200,
+   "measuredAt": null
+  },
+  "절단꽃게도매": {
+   "kw": "절단꽃게도매",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 28,
+   "status": 200,
+   "measuredAt": null
+  },
+  "황게도매": {
+   "kw": "황게도매",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동아구": {
+   "kw": "냉동아구",
+   "group": "꽃게·아구·오징어",
+   "rank": 1,
+   "foundAt": 1,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224499125115",
+    "title": "아구찜·아구수육 업소용 냉동아귀, 중국산 선동이 유리한 이유 (해동·손질·포션 보관 총정리)새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용아구": {
+   "kw": "업소용아구",
+   "group": "꽃게·아구·오징어",
+   "rank": 1,
+   "foundAt": 1,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224499125115",
+    "title": "아구찜·아구수육 업소용 냉동아귀, 중국산 선동이 유리한 이유 (해동·손질·포션 보관 총정리)새 창 열림"
+   },
+   "pooled": 29,
+   "status": 200,
+   "measuredAt": null
+  },
+  "아구도매": {
+   "kw": "아구도매",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "손질아구": {
+   "kw": "손질아구",
+   "group": "꽃게·아구·오징어",
+   "rank": 5,
+   "foundAt": 5,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224499125115",
+    "title": "아구찜·아구수육 업소용 냉동아귀, 중국산 선동이 유리한 이유 (해동·손질·포션 보관 총정리)새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "아구찜용아구": {
+   "kw": "아구찜용아구",
+   "group": "꽃게·아구·오징어",
+   "rank": 1,
+   "foundAt": 1,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224499125115",
+    "title": "아구찜·아구수육 업소용 냉동아귀, 중국산 선동이 유리한 이유 (해동·손질·포션 보관 총정리)새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "순살아구": {
+   "kw": "순살아구",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "업소용오징어": {
+   "kw": "업소용오징어",
+   "group": "꽃게·아구·오징어",
+   "rank": 27,
+   "foundAt": 27,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224503821674",
+    "title": "업소용 선동오징어·포클랜드오징어 선별법, 할복오징어와 원물 수율·전처리 인건비 차이까지새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "냉동오징어": {
+   "kw": "냉동오징어",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "할복오징어": {
+   "kw": "할복오징어",
+   "group": "꽃게·아구·오징어",
+   "rank": 14,
+   "foundAt": 14,
+   "post": {
+    "id": "aste3388",
+    "logNo": "224503821674",
+    "title": "업소용 선동오징어·포클랜드오징어 선별법, 할복오징어와 원물 수율·전처리 인건비 차이까지새 창 열림"
+   },
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "솔방울오징어": {
+   "kw": "솔방울오징어",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  },
+  "원양오징어": {
+   "kw": "원양오징어",
+   "group": "꽃게·아구·오징어",
+   "rank": null,
+   "foundAt": null,
+   "post": null,
+   "pooled": 30,
+   "status": 200,
+   "measuredAt": null
+  }
+ }
+}

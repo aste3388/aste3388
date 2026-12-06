@@ -56,8 +56,8 @@ def main():
     # 배포 파일 자체 확인 (캐시 버스터·SW 버전)
     html = urllib.request.urlopen(BASE + 'index.html?cb=livecheck', timeout=30).read().decode('utf-8')
     sw = urllib.request.urlopen(BASE + 'sw.js?cb=livecheck', timeout=30).read().decode('utf-8')
-    check('배포 index.html 캐시 버스터 v=20261206m', 'style.css?v=20261206m' in html and 'app.js?v=20261206m' in html)
-    check('배포 sw.js v2.1.5', "rankingpass-v2.1.5" in sw)
+    check('배포 index.html 캐시 버스터 v=20261207a', 'style.css?v=20261207a' in html and 'app.js?v=20261207a' in html)
+    check('배포 sw.js v2.1.6', "rankingpass-v2.1.6" in sw)
     check('배포 index.html 매장 화면에 taskSection 없음', 'id="taskSection"' not in html)
     check('배포 index.html 업무 지시 전용 화면 존재', 'id="screenTasks"' in html)
 
