@@ -320,15 +320,19 @@
   function onboardOf(email) { return S.onboard[(email || '').toLowerCase()] || null; }
 
   function go(screen) {
+    // 업무 지시 화면은 대표님(마스터) 전용 — 일반 매장 계정은 진입할 수 없다
+    if (screen === 'tasks' && !isMaster()) screen = S.session ? 'store' : 'login';
     closeAllModals();
     S.ui.screen = screen;
     $('#screenLogin').hidden = screen !== 'login';
     $('#screenStore').hidden = screen !== 'store';
     $('#screenMaster').hidden = screen !== 'master';
+    $('#screenTasks').hidden = screen !== 'tasks';
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (screen === 'login') renderLogin();
     if (screen === 'store') renderStore();
     if (screen === 'master') renderMaster();
+    if (screen === 'tasks') renderTasksScreen();
   }
 
   function signIn(email) {
@@ -373,7 +377,10 @@
 
   function refreshScreen() {
     if (!S.session) return;
-    if (S.session.email === RP.CONFIG.masterEmail) { if (!$('#screenMaster').hidden || S.session) renderMaster(); return; }
+    if (S.session.email === RP.CONFIG.masterEmail) {
+      if (!$('#screenTasks').hidden) { renderTasksScreen(); return; }
+      if (!$('#screenMaster').hidden || S.session) renderMaster(); return;
+    }
     if (onboardOf(S.session.email) && !$('#screenStore').hidden) renderStore();
   }
 
@@ -428,6 +435,7 @@
     $('#screenLogin').hidden = false;
     $('#screenStore').hidden = true;
     $('#screenMaster').hidden = true;
+    $('#screenTasks').hidden = true;
     renderBanners();
     renderAuthArea();
     syncChips();
@@ -704,6 +712,7 @@
   function renderStore() {
     $('#screenLogin').hidden = true;
     $('#screenMaster').hidden = true;
+    $('#screenTasks').hidden = true;
     $('#screenStore').hidden = false;
     renderBanners();
 
@@ -777,8 +786,8 @@
     renderRank();
     renderCalendar();
     renderKpi();
-    renderTasks(store);
     renderExperiences(store);
+    if (!isMaster()) { const tc = $('#taskScreenCard'); if (tc) tc.innerHTML = ''; }
 
     // D-3 자동 결제 안내 팝업 (하루 1회) — 결제일이 확정된 매장만
     const today = todayStr();
@@ -917,7 +926,7 @@
       });
   }
 
-  /** 오프라인에서도 매장 담당 AI가 알 수 있게 업무 지시로 남긴다 (시트 연결 시 GAS가 같은 행을 만든다) */
+  /** 오프라인에서도 매장 담당 AI가 알 수 있게 업무 지시로 남긴다 (매장 화면에는 표시하지 않고 마스터 [업무 지시 화면]에서만 보인다) */
   function addKeywordTask(store, confAll, total) {
     const conf = confAll.place || { main: [], sub: [] };
     S.tasks = S.tasks || [];
@@ -937,7 +946,6 @@
       });
     }
     save();
-    renderTasks(currentStore());
   }
 
   function renderRank() {
@@ -1760,13 +1768,13 @@
   function renderMaster() {
     $('#screenLogin').hidden = true;
     $('#screenStore').hidden = true;
+    $('#screenTasks').hidden = true;
     $('#screenMaster').hidden = false;
     renderSyncPanel();
     renderRevenue();
     renderFilters();
     renderMstList();
     renderMstCal();
-    renderTaskManager();
     renderBannerManager();
     renderNoticeManager();
     syncChips();
@@ -2030,14 +2038,20 @@
     });
   }
 
-  /* ---------- 업무 지시 (매장 피클용 · 시트 ‘업무지시_매장피클용’ 탭) ---------- */
+  /* ---------- 업무 지시 (마스터 전용 화면 · 시트 ‘업무지시_매장피클용’ 탭) ----------
+     매장(거래처) 화면에는 업무 지시 UI를 두지 않는다. 대표님 마스터 콘솔의
+     [📋 업무 지시 화면] 버튼으로만 진입하는 별도 화면(#screenTasks)에서 관리한다. */
   const TASK_KINDS = ['순위 수집', '체험단', '콘텐츠', '정산', '계정', '기타'];
   const TASK_STATUS = ['대기', '진행중', '완료', '보류'];
+  let taskFilter = 'all';
 
   function taskStatusCls(s) { return s === '완료' ? 'is-done' : s === '진행중' ? 'is-doing' : 'is-wait'; }
-  function tasksFor(store) { return (S.tasks || []).filter((t) => !t.storeId || t.storeId === store.id); }
+  function storeLabel(id) {
+    const s = (S.stores || []).find((x) => x.id === id);
+    return s ? (s.shortName || s.name) : '전체 매장';
+  }
 
-  function taskRow(t, master) {
+  function taskRow(t) {
     return `
       <div class="task ${taskStatusCls(t.status)}" data-task="${esc(t.id)}">
         <div class="task__top">
@@ -2048,44 +2062,50 @@
         <p class="task__body">${esc(t.body || '')}</p>
         ${t.rule ? `<p class="task__rule"><b>입력·처리 규칙</b> ${esc(t.rule)}</p>` : ''}
         <div class="task__meta">
+          <span class="task__store">🏬 ${esc(storeLabel(t.storeId))}</span>
           <span>${esc(t.owner || '—')}</span>
           ${t.due ? `<span>마감 ${esc(t.due)}</span>` : ''}
           ${t.memo ? `<span class="task__memo">회신: ${esc(t.memo)}</span>` : ''}
           <span class="task__acts">
-            ${master
-              ? `<select data-act="task-status" data-id="${esc(t.id)}" aria-label="지시 상태">${TASK_STATUS.map((s) => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-                 <button class="btn btn--sm btn--ghost" type="button" data-act="task-del" data-id="${esc(t.id)}">삭제</button>`
-              : `<button class="btn btn--sm btn--ghost" type="button" data-act="task-reply" data-id="${esc(t.id)}">회신 · 상태 변경</button>`}
+            <select data-act="task-status" data-id="${esc(t.id)}" aria-label="지시 상태">${TASK_STATUS.map((s) => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+            <button class="btn btn--sm btn--ghost" type="button" data-act="task-del" data-id="${esc(t.id)}">삭제</button>
           </span>
         </div>
       </div>`;
   }
 
-  function renderTasks(store) {
-    const el = $('#taskSection');
-    if (!el) return;
-    const list = tasksFor(store);
-    el.innerHTML = `
-      <div class="task__hd">
-        <h3>📌 업무 지시</h3>
-        <span class="cnt">진행 ${list.filter((t) => t.status === '진행중').length} · 전체 ${list.length}건</span>
-        <span class="task__src">시트 ‘업무지시_매장피클용’</span>
-      </div>
-      ${list.length ? `<div class="task-list">${list.map((t) => taskRow(t, false)).join('')}</div>`
-        : '<p class="exp-empty">등록된 업무 지시가 없습니다.</p>'}
-      <p class="task__foot">지시 내용은 Google Sheets ‘업무지시_매장피클용’ 탭과 같습니다. 처리 결과는 [회신 · 상태 변경]으로 남겨 주세요.</p>`;
+  function renderTasksScreen() {
+    const card = $('#taskScreenCard');
+    if (!card) return;
+    renderTaskManager();
   }
 
   function renderTaskManager() {
-    const card = $('#mstTaskCard');
+    const card = $('#taskScreenCard');
     if (!card) return;
-    const list = S.tasks || [];
+    if (!isMaster()) { card.innerHTML = ''; return; }   // 거래처 계정에는 업무 지시 DOM을 만들지 않는다
+    const all = S.tasks || [];
+    const list = taskFilter === 'all' ? all : all.filter((t) => t.storeId === taskFilter);
+    const doing = all.filter((t) => t.status === '진행중').length;
+    const addStoreId = taskFilter !== 'all' ? taskFilter : ((S.stores[0] || {}).id || '');
     card.innerHTML = `
-      <div class="slotcard__hd"><h3>📌 업무 지시 <span class="mute">(매장 피클용)</span></h3><span class="mute">시트 ‘업무지시_매장피클용’ 탭과 동기화</span></div>
-      <div class="task-list">${list.length ? list.map((t) => taskRow(t, true)).join('') : '<p class="mst-empty">등록된 지시가 없습니다.</p>'}</div>
+      <div class="slotcard__hd">
+        <h3>📌 업무 지시 <span class="mute">(매장 피클용)</span></h3>
+        <span class="cnt">전체 ${all.length}건 · 진행 ${doing}건</span>
+        <span class="task__src">시트 ‘업무지시_매장피클용’ 탭과 동기화</span>
+      </div>
+      <div class="task-filter">
+        <label for="tkFilter">매장 선택</label>
+        <select id="tkFilter">
+          <option value="all"${taskFilter === 'all' ? ' selected' : ''}>전체 매장 (${all.length})</option>
+          ${S.stores.map((s) => `<option value="${esc(s.id)}"${taskFilter === s.id ? ' selected' : ''}>${esc(s.shortName || s.name)} (${all.filter((t) => t.storeId === s.id).length})</option>`).join('')}
+        </select>
+      </div>
+      <div class="task-list">${list.length ? list.map((t) => taskRow(t)).join('')
+        : `<p class="mst-empty">${taskFilter === 'all' ? '등록된 지시가 없습니다.' : '이 매장에 등록된 지시가 없습니다.'}</p>`}</div>
       <div class="task-add">
         <div class="row2">
-          <select id="tkStore">${S.stores.map((s) => `<option value="${esc(s.id)}">${esc(s.shortName || s.name)}</option>`).join('')}</select>
+          <select id="tkStore">${S.stores.map((s) => `<option value="${esc(s.id)}"${s.id === addStoreId ? ' selected' : ''}>${esc(s.shortName || s.name)}</option>`).join('')}</select>
           <select id="tkKind">${TASK_KINDS.map((k) => `<option>${k}</option>`).join('')}</select>
         </div>
         <input type="text" id="tkTitle" placeholder="지시 제목 (예: 플레이스 20개 키워드 순위 기록)" />
@@ -2118,10 +2138,10 @@
     };
     S.tasks = S.tasks || [];
     S.tasks.unshift(t);
+    if (taskFilter !== 'all' && taskFilter !== t.storeId) taskFilter = t.storeId;   // 필터 밖에 추가해도 바로 보이게
     save(); dbPushSoon();
     renderTaskManager();
-    renderTasks(currentStore());
-    toast('업무 지시를 추가했습니다. 시트와 동기화됩니다.');
+    toast(`${storeLabel(t.storeId)} 업무 지시를 추가했습니다. 시트와 동기화됩니다.`);
   }
 
   function openTaskReply(id) {
@@ -2160,7 +2180,7 @@
     t.updated = todayStr();
     save();
     closeModal();
-    renderTasks(currentStore());
+    renderTaskManager();
     toast('회신을 저장했습니다.');
     if (dbOn()) {
       gasCall('replyTask', { email: S.session ? S.session.email : '', key: isMaster() ? DB.key : '', storeId: currentStore().id, id: t.id, status: t.status, memo: t.memo })
@@ -2496,7 +2516,7 @@
         case 'task-reply-save': saveTaskReply(id); break;
         case 'task-del': {
           S.tasks = (S.tasks || []).filter((x) => x.id !== id);
-          save(); dbPushSoon(); renderTaskManager(); renderTasks(currentStore());
+          save(); dbPushSoon(); renderTaskManager();
           toast('업무 지시를 삭제했습니다.'); break;
         }
         case 'db-save': saveDbSettings(); break;
@@ -2522,6 +2542,10 @@
     if (csvBtn) csvBtn.addEventListener('click', downloadCsv);
     const storeView = $('#btnStoreView');
     if (storeView) storeView.addEventListener('click', () => { S.ui.adminStoreId = S.stores[0].id; save(); go('store'); });
+    const taskScreenBtn = $('#btnTaskScreen');
+    if (taskScreenBtn) taskScreenBtn.addEventListener('click', () => go('tasks'));
+    const tasksBack = $('#btnTasksBack');
+    if (tasksBack) tasksBack.addEventListener('click', () => go('master'));
     const mstLogout = $('#btnMstLogout');
     if (mstLogout) mstLogout.addEventListener('click', signOut);
     const backConsole = $('#btnBackConsole');
@@ -2558,12 +2582,14 @@
           toast(s.payDay ? `${s.name} 결제일을 매월 ${s.payDay}일로 변경했습니다.` : `${s.name} 결제일을 ‘확인 중’으로 변경했습니다.`);
         }
       }
+      const tf = e.target.closest('#tkFilter');
+      if (tf) { taskFilter = tf.value; renderTaskManager(); }
       const ts = e.target.closest('select[data-act="task-status"]');
       if (ts) {
         const t = (S.tasks || []).find((x) => x.id === ts.dataset.id);
         if (t) {
           t.status = ts.value; t.updated = todayStr();
-          save(); dbPushSoon(); renderTaskManager(); renderTasks(currentStore());
+          save(); dbPushSoon(); renderTaskManager();
           toast(`지시 상태를 ‘${ts.value}’로 변경했습니다.`);
         }
       }

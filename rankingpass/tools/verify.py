@@ -252,18 +252,17 @@ def run_mobile(browser):
     page.wait_for_timeout(300)
     check('키워드 재등록 후 20개', page.locator('.kw').count() == 20, page.locator('.kw').count())
 
-    # 업무 지시
-    tasks = page.locator('#taskSection .task')
-    check('업무 지시 5건(키워드 변경 합산)', tasks.count() == 5, tasks.count())
-    page.locator('#taskSection').screenshot(path=os.path.join(OUT, '09-tasks.png'))
-    page.locator('[data-act="task-reply"]').first.click()
-    page.wait_for_timeout(350)
-    check('업무 지시 회신 팝업', page.locator('#tkStatusSel').count() == 1)
-    page.select_option('#tkStatusSel', '완료')
-    page.fill('#tkMemo', '테스트 회신')
-    page.click('[data-act="task-reply-save"]')
-    page.wait_for_timeout(500)
-    check('업무 지시 회신 저장', page.locator('#taskSection .task.is-done').count() >= 1)
+    # 업무 지시 — 매장(거래처) 화면·로그인 화면에는 완전히 없음 (별도 마스터 전용 화면에서만)
+    store_txt = page.evaluate("document.querySelector('#screenStore').textContent")
+    check('매장 화면 업무 지시 0건', '업무 지시' not in store_txt and '업무지시' not in store_txt,
+          [s for s in ('업무 지시', '업무지시') if s in store_txt])
+    check('매장 화면 업무 지시 섹션 없음', page.locator('#taskSection').count() == 0)
+    check('매장 화면 업무 지시 진입 버튼 없음',
+          page.locator('#screenStore [data-act*="task"], #screenStore #btnTaskScreen, #screenStore [href*="task"]').count() == 0)
+    check('매장 계정에서 업무 지시 화면 숨김', not page.locator('#screenTasks').is_visible())
+    login_txt = page.evaluate("document.querySelector('#screenLogin').textContent")
+    check('로그인 화면 업무 지시 0건', '업무 지시' not in login_txt and '업무지시' not in login_txt)
+    page.locator('#screenStore').screenshot(path=os.path.join(OUT, '09-store-no-tasks.png'))
 
     check('모바일 콘솔 에러 없음', len(errs) == 0, ' | '.join(errs[:4]))
 
@@ -294,9 +293,52 @@ def run_mobile(browser):
 
     check('실시간 DB 카드', page.locator('#syncPanel').count() == 1)
     check('실시간 DB 로컬 모드', '로컬' in (page.locator('#syncPanel').text_content() or ''))
-    check('업무 지시 관리 5건', page.locator('#mstTaskCard .task').count() == 5, page.locator('#mstTaskCard .task').count())
     page.locator('#syncPanel').screenshot(path=os.path.join(OUT, '13-sync.png'))
-    page.locator('#mstTaskCard').screenshot(path=os.path.join(OUT, '14-taskmgr.png'))
+    mst_txt = page.evaluate("document.querySelector('#screenMaster').textContent")
+    check('마스터 콘솔 본문에 업무 지시 카드 없음(별도 화면)', '시트 ‘업무지시_매장피클용’ 탭과 동기화' not in mst_txt)
+
+    # 업무 지시 전용 화면 — 마스터 상단 [📋 업무 지시 화면] → #screenTasks → [← 마스터 콘솔]
+    check('마스터 상단 [업무 지시 화면] 버튼', page.locator('#btnTaskScreen').count() == 1)
+    check('업무 지시 버튼 라벨', '업무 지시 화면' in (page.locator('#btnTaskScreen').text_content() or ''),
+          page.locator('#btnTaskScreen').text_content())
+    page.click('#btnTaskScreen')
+    page.wait_for_timeout(500)
+    check('업무 지시 전용 화면 진입', page.locator('#screenTasks').is_visible())
+    check('전용 화면 진입 시 마스터 콘솔 숨김', not page.locator('#screenMaster').is_visible())
+    check('업무 지시 전용 화면 목록 5건', page.locator('#taskScreenCard .task').count() == 5,
+          page.locator('#taskScreenCard .task').count())
+    check('업무 지시 매장 필터', page.locator('#tkFilter').count() == 1)
+    check('업무 지시 등록 폼', page.locator('#tkTitle').count() == 1)
+    check('업무 지시 카드에 매장명 표시', '송림복장어' in (page.locator('#taskScreenCard .task').first.text_content() or ''))
+    page.locator('#taskScreenCard').screenshot(path=os.path.join(OUT, '14-tasks-screen.png'))
+    page.screenshot(path=os.path.join(OUT, '14b-tasks-screen-full.png'), full_page=True)
+
+    # 매장 필터
+    page.select_option('#tkFilter', 'srk')
+    page.wait_for_timeout(300)
+    check('매장 필터 적용 5건', page.locator('#taskScreenCard .task').count() == 5,
+          page.locator('#taskScreenCard .task').count())
+
+    # 등록 → 상태 변경 → 삭제
+    page.fill('#tkTitle', '검증용 업무 지시')
+    page.fill('#tkBody', '자동 검증에서 추가한 지시')
+    page.click('[data-act="task-add"]')
+    page.wait_for_timeout(400)
+    check('업무 지시 추가 6건', page.locator('#taskScreenCard .task').count() == 6,
+          page.locator('#taskScreenCard .task').count())
+    check('추가한 지시 노출', page.locator('#taskScreenCard .task', has_text='검증용 업무 지시').count() == 1)
+    page.locator('#taskScreenCard .task', has_text='검증용 업무 지시').locator('select[data-act="task-status"]').select_option('완료')
+    page.wait_for_timeout(400)
+    check('상태 변경(완료) 반영', page.locator('#taskScreenCard .task.is-done', has_text='검증용 업무 지시').count() == 1)
+    page.locator('#taskScreenCard .task', has_text='검증용 업무 지시').locator('[data-act="task-del"]').click()
+    page.wait_for_timeout(400)
+    check('업무 지시 삭제 후 5건', page.locator('#taskScreenCard .task').count() == 5,
+          page.locator('#taskScreenCard .task').count())
+
+    # 복귀
+    page.click('#btnTasksBack')
+    page.wait_for_timeout(400)
+    check('[← 마스터 콘솔] 복귀', page.locator('#screenMaster').is_visible() and not page.locator('#screenTasks').is_visible())
 
     # CSV — 결제 완료 매장만 발행 대상
     with page.expect_download(timeout=8000) as dl:
@@ -333,6 +375,8 @@ def run_mobile(browser):
     page.click('#btnStoreView')
     page.wait_for_timeout(700)
     check('관리자 미리보기 진입', page.locator('#adminBar').is_visible())
+    prev_txt = page.evaluate("document.querySelector('#screenStore').textContent")
+    check('관리자 미리보기 매장 화면에도 업무 지시 0건', '업무 지시' not in prev_txt and '업무지시' not in prev_txt)
 
     check('전체 콘솔 에러 없음', len(errs) == 0, ' | '.join(errs[:5]))
     ctx.close()
@@ -382,6 +426,22 @@ def run_desktop(browser):
     page.wait_for_timeout(400)
     shot(page, '23-desktop-trend.png', full=False)
     close_modals(page)
+
+    # 데스크톱 업무 지시 전용 화면 (매장 미리보기 → 👑 MASTER ADMIN → 업무 지시 화면)
+    page.click('#btnMaster')
+    page.wait_for_timeout(500)
+    check('데스크톱 매장 화면 업무 지시 0건', '업무 지시' not in page.evaluate("document.querySelector('#screenStore').textContent"))
+    page.click('#btnTaskScreen')
+    page.wait_for_timeout(500)
+    check('데스크톱 업무 지시 화면 진입', page.locator('#screenTasks').is_visible())
+    check('데스크톱 업무 지시 목록(초기 4건)', page.locator('#taskScreenCard .task').count() == 4,
+          page.locator('#taskScreenCard .task').count())
+    shot(page, '24-desktop-tasks.png')
+    over = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    check('데스크톱 가로 넘침 없음(업무 지시)', over <= 0, f'overflow={over}px')
+    page.click('#btnTasksBack')
+    page.wait_for_timeout(400)
+    check('데스크톱 [← 마스터 콘솔] 복귀', page.locator('#screenMaster').is_visible())
 
     check('데스크톱 콘솔 에러 없음', len(errs) == 0, ' | '.join(errs[:5]))
     ctx.close()

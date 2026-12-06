@@ -625,7 +625,7 @@ ul { padding: 0; list-style: none; }
   font-size: 10.5px; font-weight: 900; letter-spacing: .04em; padding: 6px 10px; border-radius: 999px;
   border: 1px solid #E9D6A2;
 }
-.mst-hd__acts { display: flex; gap: 6px; margin-left: 8px; }
+.mst-hd__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; }
 .mst-hd h2 { font-size: clamp(19px, 5vw, 26px); font-weight: 900; letter-spacing: -0.045em; margin: 14px 0 4px; }
 .mst-hd p { font-size: 11.5px; color: #BFCFC2; }
 
@@ -1113,8 +1113,19 @@ ul { padding: 0; list-style: none; }
 .mstcal__note { font-size: 10.5px; color: #8A7C55; background: #FDF8EA; border: 1px solid #EDDFB8; border-radius: 8px; padding: 6px 9px; margin-bottom: 8px; line-height: 1.55; }
 .analysis__empty { font-size: 11.5px; color: var(--muted); line-height: 1.6; padding: 4px 2px; }
 
-/* 업무 지시 */
+/* 업무 지시 — 마스터 전용 화면 */
 .tasks { display: block; }
+.task-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.task-filter label { font-size: 11px; font-weight: 800; color: var(--muted); flex: none; }
+.task-filter select {
+  flex: 1; max-width: 280px; border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 9px; font-size: 12px; font-weight: 700; background: #fff; color: var(--ink);
+}
+.task__store { color: var(--green-700); font-weight: 800; }
+@media (max-width: 480px) {
+  .mst-hd__acts { margin-left: 0; width: 100%; }
+  .mst-hd__acts .btn { flex: 1; }
+}
 .task__hd { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
 .task__hd h3 { font-size: 14px; font-weight: 900; letter-spacing: -.04em; }
 .task__hd .cnt { font-size: 10.5px; font-weight: 800; color: var(--muted); }
@@ -1223,6 +1234,7 @@ ul { padding: 0; list-style: none; }
   .ana-form .btn { grid-column: 1 / -1; }
   .cal__total { margin-left: 0; width: 100%; }
   .task__acts { margin-left: 0; width: 100%; }
+  .task-filter select { max-width: none; }
 }
 
 @media (max-width: 560px) {

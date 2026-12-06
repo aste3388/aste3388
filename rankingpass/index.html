@@ -27,7 +27,7 @@
 <meta property="og:url" content="https://aste3388.github.io/aste3388/rankingpass/" />
 <meta name="twitter:card" content="summary_large_image" />
 
-<link rel="stylesheet" href="style.css?v=20261206l" />
+<link rel="stylesheet" href="style.css?v=20261206m" />
 </head>
 <body>
 
@@ -151,9 +151,6 @@
         <!-- 월별 달력 -->
         <section class="card cal" id="calendarCard" aria-label="월별 방문 달력"></section>
 
-        <!-- 업무 지시 (매장 피클용 · 시트 연동) -->
-        <section class="card tasks" id="taskSection" aria-label="업무 지시"></section>
-
         <!-- KPI -->
         <section class="kpi" id="kpiRow" aria-label="이번 달 핵심 지표"></section>
 
@@ -183,6 +180,7 @@
           <span class="badge-master">👑 MASTER ADMIN</span>
           <span class="chip chip--sync js-sync-chip" hidden></span>
           <div class="mst-hd__acts">
+            <button class="btn btn--sm btn--gold" id="btnTaskScreen" type="button">📋 업무 지시 화면</button>
             <button class="btn btn--sm btn--ghostlight" id="btnStoreView" type="button">매장 화면 보기</button>
             <button class="btn btn--sm btn--ghostlight" id="btnMstLogout" type="button">로그아웃</button>
           </div>
@@ -217,11 +215,37 @@
 
       <section class="card" id="mstCalCard" hidden aria-label="월별 결제 달력"></section>
 
-      <section class="card slotcard" id="mstTaskCard" aria-label="업무 지시"></section>
-
       <section class="card slotcard" id="mstBannerCard" aria-label="상단 고정 배너 2종 관리"></section>
 
       <section class="card slotcard" id="mstNoticeCard" aria-label="공지사항 관리"></section>
+
+      <footer class="site-foot site-foot--tight">
+        <p class="site-foot__brand">유한회사 아성투에버 · 랭킹패스 마스터 콘솔</p>
+        <p class="site-foot__copy">© 2026 ASUNGTWOEVER. RANKING PASS.</p>
+      </footer>
+    </main>
+  </section>
+
+  <!-- ============================================================
+       화면 4 · 업무 지시 전용 (마스터 콘솔에서 분리한 독립 화면)
+  ============================================================= -->
+  <section class="screen screen--master screen--tasks" id="screenTasks" hidden>
+    <header class="mst-hd">
+      <div class="wrap">
+        <div class="mst-hd__row">
+          <div class="js-wordmark js-wordmark--sm"></div>
+          <span class="badge-master">👑 MASTER ADMIN</span>
+          <div class="mst-hd__acts">
+            <button class="btn btn--sm btn--ghostlight" id="btnTasksBack" type="button">← 마스터 콘솔</button>
+          </div>
+        </div>
+        <h2>📋 업무 지시</h2>
+        <p>매장별 업무 지시를 조회·등록하고 처리 상태를 바꿉니다 · Google Sheets ‘업무지시_매장피클용’ 탭과 동기화</p>
+      </div>
+    </header>
+
+    <main class="wrap mst-main">
+      <section class="card slotcard" id="taskScreenCard" aria-label="업무 지시 관리"></section>
 
       <footer class="site-foot site-foot--tight">
         <p class="site-foot__brand">유한회사 아성투에버 · 랭킹패스 마스터 콘솔</p>
@@ -236,7 +260,7 @@
 <div class="modal-root" id="modalRoot" aria-live="polite"></div>
 <div class="toast-root" id="toastRoot" role="status" aria-live="polite"></div>
 
-<script src="js/data.js?v=20261206l"></script>
-<script src="js/app.js?v=20261206l"></script>
+<script src="js/data.js?v=20261206m"></script>
+<script src="js/app.js?v=20261206m"></script>
 </body>
 </html>
