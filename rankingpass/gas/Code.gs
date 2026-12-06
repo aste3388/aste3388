@@ -452,7 +452,7 @@ function storeData(email) {
 function snapshot() {
   var stores = readRows('stores').map(mapStore).filter(function (s) { return s.id; });
   var pub = publicData();
-  var ranks = {}, trend = {}, exps = [], tasks = [], sales = {};
+  var ranks = {}, trend = {}, exps = [], tasks = [], sales = {}, onboard = {};
   stores.forEach(function (s) {
     var r = ranksFor(s.id);
     if (r.ranks) Object.keys(r.ranks).forEach(function (p) { ranks[s.id] = ranks[s.id] || {}; ranks[s.id][p] = r.ranks[p]; });
@@ -462,10 +462,18 @@ function snapshot() {
     var sl = salesFor(s.id);
     if (Object.keys(sl).length) sales[s.id] = sl;
   });
+  readRows('onboard').forEach(function (r) {
+    var mail = String(r['이메일'] || '').toLowerCase();
+    if (!mail) return;
+    onboard[mail] = {
+      bizName: String(r['사업자등록증파일'] || ''), bizType: 'remote', bizUrl: String(r['파일URL'] || ''),
+      taxEmail: String(r['세금계산서이메일'] || ''), phone: String(r['연락처'] || ''), at: dateStr(r['등록일'])
+    };
+  });
   logRow('snapshot', 'master', '마스터 전체 조회', 'app');
   return {
     stores: stores, banners: pub.banners, notices: pub.notices,
-    ranks: ranks, rankTrend: trend, exps: exps, tasks: tasks, sales: sales, onboard: {}
+    ranks: ranks, rankTrend: trend, exps: exps, tasks: tasks, sales: sales, onboard: onboard
   };
 }
 
