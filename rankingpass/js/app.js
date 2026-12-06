@@ -1308,7 +1308,7 @@
     const withSales = weeks.filter((w) => w.sum > 0).length;
     let chart = '';
     if (withSales >= 1) {
-      const W = 340, H = 200, L = 36, R = 32, T = 16, B = 34;
+      const W = 340, H = 200, L = 36, R = 32, T = 24, B = 34;
       const maxSale = Math.max.apply(null, weeks.map((w) => w.sum)) || 1;
       const rankVals = weeks.map((w) => w.rank).filter((r) => r != null);
       const maxRank = rankVals.length ? Math.max.apply(null, rankVals) : 1;
@@ -1320,7 +1320,7 @@
       chart = `
         <div class="anachart">
           <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주 단위 매출과 대표 키워드 순위 추이">
-            ${weeks.map((w, i) => (w.sum ? `<rect x="${(X(i) - bw * 0.3).toFixed(1)}" y="${Ys(w.sum).toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${(H - B - Ys(w.sum)).toFixed(1)}" rx="3" fill="${w.isNow ? '#6B1D2F' : '#C9A449'}" opacity="${w.isNow ? '.95' : '.8'}"><title>${esc(w.from)}~${esc(w.to)} · ${money(w.sum)}원</title></rect>` : '')).join('')}
+            ${weeks.map((w, i) => (w.sum ? `<rect x="${(X(i) - bw * 0.3).toFixed(1)}" y="${Ys(w.sum).toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${(H - B - Ys(w.sum)).toFixed(1)}" rx="3" fill="${w.isNow ? '#6B1D2F' : '#C9A449'}" opacity="${w.isNow ? '.95' : '.8'}"><title>${esc(w.from)}~${esc(w.to)} · ${money(w.sum)}원</title></rect><text x="${X(i).toFixed(1)}" y="${(Ys(w.sum) - 4).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="700" fill="${w.isNow ? '#6B1D2F' : '#8A7C55'}">${esc(shortMoney(w.sum))}</text>` : '')).join('')}
             ${pts.length >= 2 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#123124" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
             ${pts.length >= 2 ? weeks.map((w, i) => (w.rank != null ? `<circle cx="${X(i).toFixed(1)}" cy="${Yr(w.rank).toFixed(1)}" r="3" fill="#123124" stroke="#fff" stroke-width="1.2"><title>${esc(w.from)} 주 · 평균 ${w.rank}위</title></circle>` : '')).join('') : ''}
             ${weeks.map((w, i) => `<text x="${X(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="8" fill="${w.isNow ? '#6B1D2F' : '#A9A493'}" font-weight="${w.isNow ? '700' : '400'}">${esc(w.label)}</text>`).join('')}
