@@ -1331,3 +1331,63 @@ ul { padding: 0; list-style: none; }
   .rank__foot { text-align: left; }
   .rank__foot > span { flex: 1 1 100%; }
 }
+
+/* ============================================================
+   대표님 전용 — 네이버 블로그 단일 모드 (60개 키워드 2열 30행)
+   ============================================================ */
+.rank__tabs--single {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  flex-wrap: wrap;
+}
+.rank__only {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--green); color: #F0DFB4; border: 1px solid var(--gold);
+  border-radius: 9px; padding: 9px 13px;
+  font-size: 12.5px; font-weight: 900; letter-spacing: -0.03em;
+  box-shadow: inset 0 0 0 1px rgba(201,164,73,.28);
+}
+.rank__only b { color: #E3C878; font-weight: 900; }
+.rank__only .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #8ED08F; box-shadow: 0 0 0 2px rgba(142,208,143,.22);
+}
+.rank__bloglink {
+  font-size: 11px; font-weight: 800; color: var(--wine);
+  text-decoration: none; white-space: nowrap;
+  border-bottom: 1px dashed rgba(107,29,47,.35); padding-bottom: 1px;
+}
+.rank__bloglink:hover { color: var(--wine-600, #561726); border-bottom-style: solid; }
+
+.rank-grid--blog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.rank--blog .kw { padding: 7px 8px; min-height: 38px; gap: 4px; align-items: center; }
+.rank--blog .kw__name {
+  display: block; overflow: visible; white-space: normal;
+  -webkit-line-clamp: none; -webkit-box-orient: initial;
+  font-size: 11.5px; line-height: 1.28; letter-spacing: -0.05em;
+  word-break: break-all; min-width: 0;
+}
+.rank--blog .kw__rank { font-size: 11.5px; }
+.rank--blog .kw__rank--out { color: #BCB6A4; font-weight: 800; }
+.rank--blog .kw[data-g="1"] { border-left: 3px solid #C9A449; }
+.rank--blog .kw[data-g="2"] { border-left: 3px solid #6B1D2F; }
+.rank--blog .kw[data-g="3"] { border-left: 3px solid #2F6B4F; }
+.rank--blog .kw[data-g="4"] { border-left: 3px solid #4A6C8C; }
+.rank--blog .kw[data-g="5"] { border-left: 3px solid #7A4A6E; }
+.rank--blog .kw[data-g="6"] { border-left: 3px solid #A2732B; }
+
+/* 마스터 콘솔 — 대표님 전용 매장 행 */
+.srow--internal {
+  background: linear-gradient(180deg, #FBF6E9, #F8F2E2);
+  border-color: #E6D5A8;
+}
+.srow--internal .srow__name { color: var(--green); }
+.badge--own {
+  background: var(--green); color: #F0DFB4; border: 1px solid var(--gold);
+  font-weight: 900; letter-spacing: -0.03em;
+}
+
+@media (max-width: 420px) {
+  .rank--blog .kw__name { font-size: 11px; }
+  .rank--blog .kw { padding: 6px 7px; }
+  .rank__only { padding: 8px 11px; font-size: 12px; }
+}

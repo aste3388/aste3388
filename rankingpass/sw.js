@@ -1,6 +1,6 @@
 /* 랭킹패스 서비스 워커 — 홈 화면 설치(PWA) 및 오프라인 최소 지원
    정책: 네트워크 우선, 실패 시 캐시. HTML은 캐시를 갱신하며 항상 최신을 우선한다. */
-const VERSION = 'rankingpass-v2.1.5';
+const VERSION = 'rankingpass-v2.1.6';
 const CORE = [
   './',
   './index.html',

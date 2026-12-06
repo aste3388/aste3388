@@ -29,6 +29,7 @@
           if (!Array.isArray(p.tasks)) p.tasks = [];
           if (!p.ui.calMonth) p.ui.calMonth = monthKey(new Date());
           if (!p.ui.mstMonth) p.ui.mstMonth = monthKey(new Date());
+          hydrateState(p);
           return p;
         }
       }
@@ -40,6 +41,36 @@
     return seed;
   }
   let S = loadState();
+
+  /** 이미 저장된 브라우저 상태에도 새로 추가된 내부(대표님 전용) 매장·시드 측정값을 채워 넣는다.
+      · 사용자가 바꾼 값은 건드리지 않고, 없는 항목만 보충한다. */
+  function hydrateState(p) {
+    const seed = RP.buildSeed();
+    p.stores = p.stores || [];
+    seed.stores.filter((s) => s.internal).forEach((s) => {
+      if (!p.stores.some((x) => x.id === s.id)) p.stores.push(Object.assign({}, s));
+    });
+    p.ranks = p.ranks || {};
+    seed.stores.filter((s) => s.internal).forEach((s) => {
+      const sr = seed.ranks[s.id];
+      if (!sr) return;
+      const cur = p.ranks[s.id] || {};
+      Object.keys(sr).forEach((plat) => {
+        if (!cur[plat] || !((cur[plat].main || []).length || cur[plat].measuredAt)) cur[plat] = JSON.parse(JSON.stringify(sr[plat]));
+      });
+      p.ranks[s.id] = cur;
+    });
+    p.kwConfig = p.kwConfig || {};
+    seed.stores.filter((s) => s.internal).forEach((s) => {
+      const sk = (seed.kwConfig || {})[s.id];
+      if (!sk) return;
+      const cur = p.kwConfig[s.id] || {};
+      Object.keys(sk).forEach((plat) => {
+        if (!cur[plat] || !((cur[plat].main || []).length + (cur[plat].sub || []).length)) cur[plat] = JSON.parse(JSON.stringify(sk[plat]));
+      });
+      p.kwConfig[s.id] = cur;
+    });
+  }
   let installPrompt = null;
   let currentModal = null;
   const SALES_UI = !!(RP.CONFIG && RP.CONFIG.salesUi);   // 일일 매출·분석 UI (디자인 확정 전 숨김)
@@ -101,7 +132,11 @@
   }
 
   function applyRemote(d) {
-    if (Array.isArray(d.stores) && d.stores.length) S.stores = d.stores.map(normalizeStore);
+    if (Array.isArray(d.stores) && d.stores.length) {
+      const internal = S.stores.filter((s) => s.internal);          // 대표님 전용 매장은 시트가 아니라 앱 시드가 기준
+      S.stores = d.stores.map(normalizeStore);
+      internal.forEach((s) => { if (!S.stores.some((x) => x.id === s.id)) S.stores.push(s); });
+    }
     if (d.banners && d.banners.login && d.banners.main) S.banners = d.banners;
     if (Array.isArray(d.notices) && d.notices.length) S.notices = d.notices;
     if (d.ranks && typeof d.ranks === 'object') S.ranks = d.ranks;
@@ -142,7 +177,7 @@
     if (!dbOn()) return Promise.resolve(false);
     if (!(S.session && S.session.email === RP.CONFIG.masterEmail)) return Promise.resolve(false);
     return gasCall('saveMaster', {
-      key: DB.key, stores: S.stores, banners: S.banners, notices: S.notices, tasks: S.tasks,
+      key: DB.key, stores: S.stores.filter((s) => !s.internal), banners: S.banners, notices: S.notices, tasks: S.tasks,
     }).then((res) => {
       S.sync.lastAt = nowStamp();
       S.sync.mode = 'remote';
@@ -731,10 +766,24 @@
 
     $('#hdStoreName').textContent = store.shortName || store.name;
     $('#hdStoreName').title = store.name;
+
+    /* 대표님 전용 블로그 모드 — 결제·매출·체험단 영역을 없애고 순위 보드에만 집중 */
+    if (store.blogOnly) return renderBlogStore(store);
+
+    /* 일반(계약) 매장 화면으로 돌아올 때 숨겼던 영역 복원 */
+    const hdMeta = $('.store-hd__meta');
+    if (hdMeta && !$('#hdToday')) {
+      hdMeta.innerHTML = '<span id="hdToday">오늘: ' + todayKo() + '</span> · 장마키 자동화 AI 연동 <span class="mute">(광고 제외 진성 순위)</span>';
+    }
+    ['#calendarCard', '#kpiRow', '#expSection'].forEach((sel) => { const el = $(sel); if (el) el.hidden = false; });
+    const payBox = $('#payBox'); if (payBox) payBox.hidden = false;
+    const bannerSlot = $('#mainBannerSlot'); if (bannerSlot) bannerSlot.hidden = false;
+
     $('#hdToday').textContent = '오늘: ' + todayKo();
     $('#hdAccount').textContent = 'G ' + (S.session ? S.session.email : store.email);
     $('#btnMaster').hidden = !isMaster();
     $('#btnMaster').onclick = () => { S.ui.adminStoreId = null; save(); go('master'); };
+
 
     $('#payDueLine').innerHTML = store.payDay
       ? `📅 <b>${esc(store.shortName || store.name)}</b>의 랭킹패스 결제일은 매월 <b>${store.payDay}일</b>입니다.`
@@ -794,6 +843,29 @@
     if (!store.paid && store.payDay && st.d != null && st.d >= 0 && st.d <= 3 && S.seenBilling !== today && !S.ui.adminStoreId) {
       setTimeout(() => openBillingPopup(store, st), 420);
     }
+  }
+
+  /** 대표님 전용 매장(블로그 단일 모드) 화면 — 네이버 블로그 순위 보드 하나만 보여줍니다. */
+  function renderBlogStore(store) {
+    const bar = $('#adminBar');
+    bar.hidden = false;
+    $('#adminBarTxt').textContent = `👑 대표님 전용 · ${store.blogName || store.name}`;
+    const back = $('#btnBackConsole');
+    if (back) back.hidden = !isMaster();
+
+    $('#hdAccount').textContent = 'G ' + (S.session ? S.session.email : store.email);
+    $('#btnMaster').hidden = !isMaster();
+    $('#btnMaster').onclick = () => { S.ui.adminStoreId = null; save(); go('master'); };
+
+    const pay = $('#payBox'); if (pay) pay.hidden = true;
+    const warn = $('#payWarn'); if (warn) { warn.hidden = true; warn.innerHTML = ''; }
+    const banner = $('#mainBannerSlot'); if (banner) banner.hidden = true;
+    ['#calendarCard', '#kpiRow', '#expSection'].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+    $('#storeBody').hidden = false;
+    const lock = $('#lockScreen'); if (lock) lock.hidden = true;
+    const meta = $('.store-hd__meta');
+    if (meta) meta.innerHTML = '<span id="hdToday">오늘: ' + todayKo() + '</span> · 네이버 블로그 단일 모드 <span class="mute">(광고 제외 진성 순위 · ' + esc(store.blogId || '') + ')</span>';
+    renderRank();
   }
 
   function openBillingPopup(store, st) {
@@ -869,11 +941,32 @@
     dbSaveKeywords(store, S.kwConfig[store.id]);
   }
 
+  /** 키워드 상한 — 대표님 블로그 전용 매장은 60개 */
+  function kwMax(store) { return store && store.blogOnly ? 60 : 20; }
+
   function addKeyword() {
     const inp = $('#kwNew');
     const kw = (inp && inp.value ? inp.value : '').trim().replace(/\s+/g, ' ');
     if (!kw) { toast('키워드를 입력해 주세요.', 'wine'); return; }
     const store = currentStore();
+
+    /* 대표님 블로그 모드 — 블로그 키워드 목록 하나만 60개까지 관리 */
+    if (store.blogOnly) {
+      const conf = kwOf(store, 'blog');
+      const all = conf.main.concat(conf.sub);
+      if (all.indexOf(kw) >= 0) { toast('이미 등록된 키워드입니다.', 'wine'); return; }
+      if (all.length >= 60) { toast('키워드는 최대 60개입니다. 하나 삭제 후 등록해 주세요.', 'wine'); return; }
+      S.kwConfig = S.kwConfig || {};
+      S.kwConfig[store.id] = S.kwConfig[store.id] || {};
+      S.kwConfig[store.id].blog = { main: conf.main.concat([kw]), sub: conf.sub };
+      save();
+      dbSaveKeywords(store, { blog: S.kwConfig[store.id].blog });
+      if (inp) inp.value = '';
+      renderRank();
+      toast(`‘${kw}’를 등록했습니다. 첫 측정 후 순위가 표시됩니다.`);
+      return;
+    }
+
     const conf = kwOf(store, S.ui.platform || 'place');
     if (conf.main.indexOf(kw) >= 0 || conf.sub.indexOf(kw) >= 0) { toast('이미 등록된 키워드입니다.', 'wine'); return; }
     if (conf.main.length + conf.sub.length >= 20) { toast('키워드는 최대 20개입니다. 하나 삭제 후 등록해 주세요.', 'wine'); return; }
@@ -887,6 +980,17 @@
 
   function removeKeyword(kw) {
     const store = currentStore();
+    if (store.blogOnly) {
+      const conf = kwOf(store, 'blog');
+      S.kwConfig[store.id].blog = {
+        main: conf.main.filter((k) => k !== kw), sub: conf.sub.filter((k) => k !== kw),
+      };
+      save();
+      dbSaveKeywords(store, { blog: S.kwConfig[store.id].blog });
+      renderRank();
+      toast(`‘${kw}’를 삭제했습니다.`);
+      return;
+    }
     setKwAll(store, (c) => {
       c.main = c.main.filter((k) => k !== kw);
       c.sub = c.sub.filter((k) => k !== kw);
@@ -897,6 +1001,8 @@
 
   /** 삭제는 확인을 한 번 거친다 — 키워드 박스에 상시 ×를 두지 않기 때문에 실수 방지용 */
   function askDeleteKeyword(kw) {
+    const store = currentStore();
+    const isBlog = !!(store && store.blogOnly);
     openModal(`
       <div class="alertbox">
         <div class="alertbox__hd" style="background:linear-gradient(170deg,#7E2338,#5A1826)">
@@ -904,7 +1010,7 @@
           <h3>‘${esc(kw)}’를 삭제할까요?</h3>
         </div>
         <div class="alertbox__body">
-          <p>플레이스 · 블로그 · 릴스 <b>3대 플랫폼에서 함께 삭제</b>되고, 이 키워드의 순위 측정도 중단됩니다.</p>
+          <p>${isBlog ? '이 블로그 키워드 목록에서 <b>삭제</b>되고, 이 키워드의 순위 측정도 중단됩니다.' : '플레이스 · 블로그 · 릴스 <b>3대 플랫폼에서 함께 삭제</b>되고, 이 키워드의 순위 측정도 중단됩니다.'}</p>
           <p style="margin-top:8px;font-size:11.5px;color:var(--muted)">다시 추적하려면 같은 키워드를 [+ 등록]으로 새로 넣으면 됩니다.</p>
         </div>
         <div class="alertbox__foot">
@@ -915,7 +1021,9 @@
   }
 
   function dbSaveKeywords(store, confAll) {
-    const total = (confAll.place || { main: [], sub: [] }).main.length + (confAll.place || { main: [], sub: [] }).sub.length;
+    const any = confAll.place || confAll.blog || { main: [], sub: [] };
+    const total = any.main.length + any.sub.length;
+    if (store.internal) return;   // 대표님 전용 매장은 시트·업무 지시에 쓰지 않음(로컬 보관)
     if (!dbOn()) { addKeywordTask(store, confAll, total); return; }
     gasCall('saveKeywords', {
       email: S.session ? S.session.email : '', key: isMaster() ? DB.key : '', storeId: store.id, platforms: confAll,
@@ -928,7 +1036,7 @@
 
   /** 오프라인에서도 매장 담당 AI가 알 수 있게 업무 지시로 남긴다 (매장 화면에는 표시하지 않고 마스터 [업무 지시 화면]에서만 보인다) */
   function addKeywordTask(store, confAll, total) {
-    const conf = confAll.place || { main: [], sub: [] };
+    const conf = confAll.place || confAll.blog || { main: [], sub: [] };
     S.tasks = S.tasks || [];
     const body = `점주가 목표 키워드를 변경했습니다(3대 플랫폼 공통). 현재 ${total}개: ${conf.main.concat(conf.sub).join(', ')}`;
     const same = S.tasks.find((t) => t.kind === '순위 수집' && t.title.indexOf('키워드 목록 변경') === 0 && t.date === todayStr());
@@ -950,6 +1058,7 @@
 
   function renderRank() {
     const store = currentStore();
+    if (store && store.blogOnly) { renderBlogRank(store); return; }
     const plat = S.ui.platform || 'place';
     const data = ranksOf(store, plat);
     const conf = kwOf(store, plat);
@@ -960,6 +1069,7 @@
     const subs = listOf('sub');
     const total = mains.length + subs.length;
     const el = $('#rankBoard');
+    el.classList.remove('rank--blog');
     const top = mains.concat(subs).filter((x) => typeof x.rank === 'number' && x.rank <= 10).length;
     const measured = mains.concat(subs).filter((x) => typeof x.rank === 'number').length;
 
@@ -997,6 +1107,64 @@
     if (inp) {
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addKeyword(); } });
     }
+  }
+
+  /** 대표님 블로그 전용 보드 — 60개 키워드를 2열 30행으로 압축 표시(플랫폼 탭 없음) */
+  function renderBlogRank(store) {
+    const data = ranksOf(store, 'blog');
+    const conf = kwOf(store, 'blog');
+    const kws = conf.main.concat(conf.sub);
+    const map = {};
+    data.main.concat(data.sub).forEach((it) => { map[it.kw] = it; });
+    const items = kws.map((kw) => map[kw] || { kw, rank: null, out: '측정 대기', delta: null });
+    const groups = RP.BLOG_GROUPS || {};
+    const total = items.length;
+    const inside = items.filter((x) => typeof x.rank === 'number');
+    const firsts = inside.filter((x) => x.rank === 1).length;
+    const top10 = inside.filter((x) => x.rank <= 10).length;
+    const measured = total - items.filter((x) => !x.rank && x.out === '측정 대기').length;
+    const el = $('#rankBoard');
+    el.classList.add('rank--blog');
+    el.classList.toggle('rank--editing', !!S.ui.kwEdit);
+    el.innerHTML = `
+      <div class="rank__tabs rank__tabs--single">
+        <span class="rank__only"><i class="dot"></i>네이버 블로그 <b>전용</b></span>
+        ${store.blogUrl ? `<a class="rank__bloglink" href="${esc(store.blogUrl)}" target="_blank" rel="noopener">blog.naver.com/${esc(store.blogId || '')} ↗</a>` : ''}
+      </div>
+      <div class="kwbar">
+        <input type="text" id="kwNew" maxlength="30" placeholder="추가할 키워드 (예: 업소용 꽃게)" aria-label="추가할 키워드" />
+        <button class="btn btn--sm btn--wine" type="button" data-act="kw-add">+ 등록</button>
+        <button class="btn btn--sm kwbar__del ${S.ui.kwEdit ? 'is-on' : ''}" type="button" data-act="kw-edit" aria-pressed="${S.ui.kwEdit ? 'true' : 'false'}" title="키워드 삭제 모드">${S.ui.kwEdit ? '삭제 완료' : '- 삭제'}</button>
+        <span class="kwbar__cnt ${total >= 60 ? 'is-full' : ''}">${total} / 60</span>
+      </div>
+      <div class="rank__meta">
+        <span>${data.measuredAt ? `마지막 측정 <b>${esc(data.measuredAt)}</b> · 네이버 통합검색 블로그 탭 · 광고 제외 진성 순위` : (data.note ? esc(data.note) : '광고 제외 <b>진성 순위</b> · 측정 전')}</span>
+        <span class="rank__legend"><span class="delta-up">▲상승</span><span class="delta-down">▼하락</span><span class="delta-same">– 50위권 밖</span></span>
+      </div>
+      ${total
+        ? `<div class="rank-grid rank-grid--blog">
+            ${items.map((it) => {
+              const has = typeof it.rank === 'number';
+              const g = groups[it.kw] || ['', 0];
+              return `
+              <div class="kw kw--blog ${has && it.rank <= 10 ? 'is-top' : has ? '' : 'kw--out'}" data-act="keyword" data-kw="${esc(it.kw)}" data-plat="blog" data-g="${g[1]}" role="button" tabindex="0" title="${esc(it.kw)}${g[0] ? ' · ' + esc(g[0]) : ''} · ${esc(has ? it.rank + '위' : (it.out || '측정 대기'))} · 추이 보기">
+                <span class="kw__name">${esc(it.kw)}</span>
+                <span class="kw__rank ${has ? '' : 'kw__rank--out'}">${has ? it.rank + '<sup>위</sup>' : '–'}</span>${S.ui.kwEdit ? `
+                <span class="kw__del" data-act="kw-del" data-kw="${esc(it.kw)}" title="이 키워드 삭제" role="button" tabindex="0" aria-label="${esc(it.kw)} 삭제">×</span>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="rank__foot">
+            <span>키워드 <b>${total}개</b> · 순위권 내 <b>${inside.length}개</b> (1위 ${firsts}개 · 10위 안 ${top10}개) · 50위권 밖 <b>${total - inside.length}개</b> · 측정 ${measured}개</span>
+          </div>`
+        : `<div class="rank-empty">
+            <span class="rank-empty__ico" aria-hidden="true">📊</span>
+            <h4>블로그 키워드를 등록해 주세요</h4>
+            <p>위 입력칸에 목표 키워드를 넣고 [+ 등록]을 누르면 최대 60개까지 추적합니다.</p>
+          </div>`}
+    `;
+    const inp = $('#kwNew');
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addKeyword(); } });
   }
 
   function rankGroup(title, items, plat, store, isMain) {
@@ -1782,20 +1950,21 @@
 
   function counts() {
     const c = { all: S.stores.length, normal: 0, due: 0, unpaid: 0 };
-    S.stores.forEach((s) => { c[payStatus(s).group]++; });
+    S.stores.forEach((s) => { if (!s.internal) c[payStatus(s).group]++; });
     return c;
   }
 
   function renderRevenue() {
     const c = counts();
-    const all = S.stores.reduce((a, s) => a + s.fee, 0);
-    const paid = S.stores.filter((s) => s.paid).reduce((a, s) => a + s.fee, 0);
-    const paidCount = S.stores.filter((s) => s.paid).length;
+    const billed = S.stores.filter((s) => !s.internal);
+    const all = billed.reduce((a, s) => a + s.fee, 0);
+    const paid = billed.filter((s) => s.paid).reduce((a, s) => a + s.fee, 0);
+    const paidCount = billed.filter((s) => s.paid).length;
     $('#revPanels').innerHTML = `
       <div class="rev__box">
         <div class="rev__label">이번 달 확정 매출</div>
         <div class="rev__value">${manwon(all)}</div>
-        <div class="rev__sub">계약 ${c.all}곳 · 월 이용료 기준</div>
+        <div class="rev__sub">계약 ${billed.length}곳 · 월 이용료 기준</div>
       </div>
       <div class="rev__box">
         <div class="rev__label">예상 정산 매출</div>
@@ -1844,12 +2013,13 @@
     const q = (S.masterSearch || '').trim().toLowerCase();
     let list = S.stores.slice();
     list.sort((a, b) => {
+      if (!!a.internal !== !!b.internal) return a.internal ? -1 : 1;   // 대표님 전용 매장은 맨 위
       const rank = { unpaid: 0, due: 1, plan: 2, paid: 3 };
       const ra = rank[payStatus(a).key], rb = rank[payStatus(b).key];
       if (ra !== rb) return ra - rb;
       return a.name.localeCompare(b.name, 'ko');
     });
-    if (f !== 'all') list = list.filter((s) => payStatus(s).group === f);
+    if (f !== 'all') list = list.filter((s) => s.internal || payStatus(s).group === f);
     if (q) {
       list = list.filter((s) => [s.name, s.owner, s.phone, s.bizNo, s.email].join(' ').toLowerCase().indexOf(q) >= 0);
     }
@@ -1862,6 +2032,7 @@
 
   function storeRow(s) {
     const st = payStatus(s);
+    if (s.internal) return storeRowInternal(s);
     const rowCls = st.group === 'unpaid' ? 'srow srow--unpaid' : st.group === 'due' ? 'srow srow--due' : 'srow';
     const payBtn = s.paid
       ? `<button class="btn btn--sm btn--ghost" type="button" disabled style="opacity:.55">입금완료</button>`
@@ -1888,6 +2059,26 @@
           ${payBtn}
           <button class="btn btn--sm btn--ghost" type="button" data-act="view-biz" data-id="${s.id}">사업자증</button>
           <button class="btn btn--sm btn--ghost" type="button" data-act="view-store" data-id="${s.id}">화면 ↗</button>
+        </div>
+      </div>`;
+  }
+
+  /** 대표님 전용 매장 행 — 결제·세금계산서 없이 [화면 ↗]만 */
+  function storeRowInternal(s) {
+    return `
+      <div class="srow srow--internal" data-store="${s.id}">
+        <div class="srow__line1">
+          <span class="srow__name" title="${esc(s.name)}">${esc(s.name)}</span>
+          <span class="badge badge--own">👑 대표님 전용</span>
+          <span class="badge badge--plan">네이버 블로그</span>
+        </div>
+        <div class="srow__line2">
+          <span>blog.naver.com/${esc(s.blogId || '')}</span><span class="sep">·</span>
+          <span>${esc(s.blogName || '')}</span><span class="sep">·</span>
+          <span>60개 키워드 순위 추적</span>
+        </div>
+        <div class="srow__acts">
+          <button class="btn btn--sm btn--gold" type="button" data-act="view-store" data-id="${s.id}">화면 ↗</button>
         </div>
       </div>`;
   }
@@ -1936,7 +2127,7 @@
         <div class="cal__ttl"><strong>${y}년 ${m}월</strong><span>결제일 기준</span></div>
         <button class="cal__nav" type="button" data-act="mstcal-next" aria-label="다음 달">▶</button>
       </div>
-      ${S.stores.some((s) => !s.payDay) ? `<p class="mstcal__note">결제일 확인 중인 매장 ${S.stores.filter((s) => !s.payDay).length}곳은 달력에 표시되지 않습니다. 가맹점 리스트에서 결제일을 지정하면 바로 반영됩니다.</p>` : ''}
+      ${S.stores.some((s) => !s.internal && !s.payDay) ? `<p class="mstcal__note">결제일 확인 중인 매장 ${S.stores.filter((s) => !s.internal && !s.payDay).length}곳은 달력에 표시되지 않습니다. 가맹점 리스트에서 결제일을 지정하면 바로 반영됩니다.</p>` : ''}
       <div class="cal__dow" aria-hidden="true">${WEEK.map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="mcell-row">${cells.join('')}</div>`;
   }
