@@ -886,6 +886,25 @@
     toast(`‘${kw}’를 3대 플랫폼에서 함께 삭제했습니다.`);
   }
 
+  /** 삭제는 확인을 한 번 거친다 — 키워드 박스에 상시 ×를 두지 않기 때문에 실수 방지용 */
+  function askDeleteKeyword(kw) {
+    openModal(`
+      <div class="alertbox">
+        <div class="alertbox__hd" style="background:linear-gradient(170deg,#7E2338,#5A1826)">
+          <span class="alertbox__tag">🗑 키워드 삭제</span>
+          <h3>‘${esc(kw)}’를 삭제할까요?</h3>
+        </div>
+        <div class="alertbox__body">
+          <p>플레이스 · 블로그 · 릴스 <b>3대 플랫폼에서 함께 삭제</b>되고, 이 키워드의 순위 측정도 중단됩니다.</p>
+          <p style="margin-top:8px;font-size:11.5px;color:var(--muted)">다시 추적하려면 같은 키워드를 [+ 등록]으로 새로 넣으면 됩니다.</p>
+        </div>
+        <div class="alertbox__foot">
+          <button class="btn btn--ghost" type="button" data-act="close">취소</button>
+          <button class="btn btn--wine" type="button" data-act="kw-del-yes" data-kw="${esc(kw)}">이 키워드 삭제</button>
+        </div>
+      </div>`);
+  }
+
   function dbSaveKeywords(store, confAll) {
     const total = (confAll.place || { main: [], sub: [] }).main.length + (confAll.place || { main: [], sub: [] }).sub.length;
     if (!dbOn()) { addKeywordTask(store, confAll, total); return; }
@@ -936,6 +955,7 @@
     const top = mains.concat(subs).filter((x) => typeof x.rank === 'number' && x.rank <= 10).length;
     const measured = mains.concat(subs).filter((x) => typeof x.rank === 'number').length;
 
+    el.classList.toggle('rank--editing', !!S.ui.kwEdit);
     el.innerHTML = `
       <div class="rank__tabs" role="tablist">
         ${Object.keys(RP.PLATFORM).map((k) => `
@@ -955,7 +975,10 @@
             ${rankGroup('대표 메인 키워드', mains, plat, store, true)}
             ${rankGroup('서브 키워드', subs, plat, store, false)}
           </div>
-          <p class="rank__foot">${measured ? `측정 ${measured}개 · 10위 안 <b>${top}개</b> · ` : ''}총 ${total}개 키워드 · 키워드를 누르면 추이, ×를 누르면 삭제됩니다.</p>`
+          <div class="rank__foot">
+            <span>${measured ? `측정 ${measured}개 · 10위 안 <b>${top}개</b> · ` : ''}총 ${total}개 키워드 · 키워드를 누르면 순위 추이</span>
+            <button class="rank__edit ${S.ui.kwEdit ? 'is-on' : ''}" type="button" data-act="kw-edit" aria-pressed="${S.ui.kwEdit ? 'true' : 'false'}">${S.ui.kwEdit ? '편집 완료' : '편집'}</button>
+          </div>`
         : `<div class="rank-empty">
             <span class="rank-empty__ico" aria-hidden="true">📊</span>
             <h4>${RP.PLATFORM[plat].short} 키워드를 등록해 주세요</h4>
@@ -982,8 +1005,8 @@
             <div class="kw ${has && it.rank <= 10 ? 'is-top' : has ? '' : 'kw--out'}" data-act="keyword" data-kw="${esc(it.kw)}" data-plat="${plat}" role="button" tabindex="0" title="${esc(it.kw)} ${esc(has ? it.rank + '위' : outText)} · 추이 보기">
               <span class="kw__name">${esc(it.kw)}</span>
               <span class="kw__rank ${has ? '' : 'kw__rank--out'}">${has ? it.rank + '<sup>위</sup>' : esc(outShort)}</span>
-              <span class="kw__delta ${it.delta > 0 ? 'delta-up' : it.delta < 0 ? 'delta-down' : 'delta-same'}">${it.delta > 0 ? '▲' + it.delta : it.delta < 0 ? '▼' + Math.abs(it.delta) : '-'}</span>
-              <span class="kw__del" data-act="kw-del" data-kw="${esc(it.kw)}" title="이 키워드 삭제" role="button" tabindex="0" aria-label="${esc(it.kw)} 삭제">×</span>
+              <span class="kw__delta ${it.delta > 0 ? 'delta-up' : it.delta < 0 ? 'delta-down' : 'delta-same'}">${it.delta > 0 ? '▲' + it.delta : it.delta < 0 ? '▼' + Math.abs(it.delta) : '-'}</span>${S.ui.kwEdit ? `
+              <span class="kw__del" data-act="kw-del" data-kw="${esc(it.kw)}" title="이 키워드 삭제" role="button" tabindex="0" aria-label="${esc(it.kw)} 삭제">×</span>` : ''}
             </div>`;
           }).join('')}
         </div>
@@ -1063,6 +1086,9 @@
           </dl>
           ${graph}
           <p style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6">순위는 같은 시간대·같은 지역 기준으로 측정해 Google Sheets [키워드_순위] 탭에 기록합니다. 측정되지 않은 날은 값을 채우지 않습니다.</p>
+          <div class="kwdel-row">
+            <button class="btn btn--sm btn--kwdanger" type="button" data-act="kw-del" data-kw="${esc(kw)}">🗑 이 키워드 삭제</button>
+          </div>
         </div>
         <div class="sheet__foot">
           <button class="btn btn--ghost" type="button" data-act="close">닫기</button>
@@ -2391,7 +2417,9 @@
         case 'platform': S.ui.platform = t.dataset.plat; save(); renderRank(); break;
         case 'keyword': openTrend(currentStore(), t.dataset.plat, t.dataset.kw); break;
         case 'kw-add': addKeyword(); break;
-        case 'kw-del': removeKeyword(t.dataset.kw); break;
+        case 'kw-edit': S.ui.kwEdit = !S.ui.kwEdit; save(); renderRank(); break;
+        case 'kw-del': askDeleteKeyword(t.dataset.kw); break;
+        case 'kw-del-yes': { const kw = t.dataset.kw; closeAllModals(); removeKeyword(kw); break; }
         case 'cal-prev': case 'cal-next': shiftMonth(act === 'cal-prev' ? -1 : 1); break;
         case 'day': openDayPopup(t.dataset.date); break;
         case 'day-empty': openDayPopup(t.dataset.date); break;

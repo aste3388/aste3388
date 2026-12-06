@@ -1080,8 +1080,23 @@ ul { padding: 0; list-style: none; }
 .login-hint.js-sync-chip { color: #8E8A7C; }
 
 /* 순위 빈 상태 */
-.rank__foot { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
+.rank__foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px 8px; flex-wrap: wrap;
+  margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; word-break: keep-all;
+}
 .rank__foot b { color: var(--green); }
+.rank__edit {
+  flex: none; border: 1px solid var(--line); background: #FCFAF4; color: var(--ink-2);
+  border-radius: 8px; padding: 5px 10px; font-size: 10.5px; font-weight: 900; letter-spacing: -.03em;
+}
+.rank__edit:hover { border-color: var(--gold); background: #FBF6E9; }
+.rank__edit.is-on { background: var(--green); border-color: var(--gold); color: #F0DFB4; }
+.kwdel-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+.btn--kwdanger {
+  border: 1px solid #E7C9C4; background: #FDF5F3; color: var(--wine);
+  font-weight: 900; letter-spacing: -.03em;
+}
+.btn--kwdanger:hover { border-color: var(--wine); background: var(--wine-050); }
 .tab-wait { font-style: normal; display: block; margin-top: 2px; font-size: 8.5px; font-weight: 800; color: #B9A97F; white-space: nowrap; letter-spacing: 0; }
 .rank-empty {
   border: 1px dashed var(--gold); background: linear-gradient(180deg, #FDF8EA, #FCFAF3);
@@ -1226,10 +1241,11 @@ ul { padding: 0; list-style: none; }
 .kw { cursor: pointer; }
 .kw__name { flex: 1 1 auto; min-width: 0; }
 .kw__del {
-  flex: none; width: 18px; height: 18px; border-radius: 6px; margin-left: 1px;
-  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; display: none; width: 18px; height: 18px; border-radius: 6px; margin-left: 1px;
+  align-items: center; justify-content: center;
   font-size: 13px; line-height: 1; color: #B3AC9B; background: #F4F1E6; border: 1px solid var(--line-2);
 }
+.rank--editing .kw__del { display: inline-flex; }
 .kw__del:hover { color: #fff; background: var(--wine); border-color: var(--wine); }
 .kwbar { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
 .kwbar input {
@@ -1279,3 +1295,20 @@ ul { padding: 0; list-style: none; }
 }
 
 .anachart__wait { color: #8A7C55; }
+
+/* ============================================================
+   키워드 박스 = 이름 전체 폭 (좁은 화면 2열에서도 잘리지 않게)
+   · × 삭제는 평상시 숨기고 [편집] 상태에서만, 또는 추이 팝업에서
+   ============================================================ */
+@media (max-width: 760px) {
+  .kw { flex-wrap: wrap; align-items: baseline; row-gap: 1px; padding: 8px 10px; }
+  .kw__name {
+    flex: 1 1 100%; display: block; overflow: visible;
+    -webkit-line-clamp: none; -webkit-box-orient: initial;
+    font-size: 12.5px; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .kw__rank { margin-left: auto; font-size: 12px; }
+  .kw__delta { font-size: 9.5px; min-width: 15px; }
+  .rank__foot { text-align: left; }
+  .rank__foot > span { flex: 1 1 100%; }
+}
