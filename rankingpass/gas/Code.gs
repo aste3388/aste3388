@@ -280,6 +280,26 @@ function mapStore(r) {
   };
 }
 
+function storeById(id) {
+  var rows = readRows('stores');
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i]['매장ID']) === String(id)) return mapStore(rows[i]);
+  }
+  return null;
+}
+
+/** 점주(자기 이메일) 또는 마스터 콘솔(ADMIN_KEY + storeId) 모두 허용 */
+function resolveActor(body) {
+  var email = String(body.email || '').toLowerCase();
+  var store = findStoreByEmail(email);
+  if (store) return { store: store, email: email, admin: false };
+  if (body.key && CONFIG.ADMIN_KEY && String(body.key) === String(CONFIG.ADMIN_KEY)) {
+    var byId = storeById(body.storeId);
+    if (byId) return { store: byId, email: 'master', admin: true };
+  }
+  return null;
+}
+
 function storeRow(s) {
   return {
     '매장ID': s.id, '상호명': s.name, '표시명': s.shortName || s.name, '지역': s.region || '',
@@ -431,9 +451,10 @@ function keywordsFor(storeId) {
 }
 
 function saveKeywords(body) {
-  var email = String(body.email || '').toLowerCase();
-  var store = findStoreByEmail(email);
-  if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var actor = resolveActor(body);
+  if (!actor) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var email = actor.email;
+  var store = actor.store;
   var storeId = String(body.storeId || store.id);
   if (storeId !== String(store.id)) throw new Error('다른 매장의 키워드는 수정할 수 없습니다.');
   var platforms = body.platforms || {};
@@ -631,10 +652,10 @@ function statusOf(phase) {
 }
 
 function saveOnboard(body) {
-  var email = String(body.email || '').toLowerCase();
-  if (!email) throw new Error('이메일이 없습니다.');
-  var store = findStoreByEmail(email);
-  if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var actor = resolveActor(body);
+  if (!actor) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var store = actor.store;
+  var email = store.email.toLowerCase();
 
   var fileUrl = '';
   if (body.bizData) {
@@ -672,9 +693,10 @@ function saveOnboard(body) {
 }
 
 function saveSale(body) {
-  var email = String(body.email || '').toLowerCase();
-  var store = findStoreByEmail(email);
-  if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var actor = resolveActor(body);
+  if (!actor) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var email = actor.email;
+  var store = actor.store;
   var date = String(body.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('날짜 형식은 YYYY-MM-DD 입니다.');
   var amount = body.amount === '' || body.amount === null ? '' : Number(body.amount);
@@ -691,9 +713,10 @@ function saveSale(body) {
 }
 
 function saveStoreMeta(body) {
-  var email = String(body.email || '').toLowerCase();
-  var store = findStoreByEmail(email);
-  if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var actor = resolveActor(body);
+  if (!actor) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var email = actor.email;
+  var store = actor.store;
   upsertRow('stores', '매장ID', store.id, {
     '마케팅시작일': body.mktgStart || store.mktgStart || '',
     '시작전주간평균매출': Number(body.beforeWeek || body.beforeAvg || 0)
@@ -703,9 +726,10 @@ function saveStoreMeta(body) {
 }
 
 function replyTask(body) {
-  var email = String(body.email || '').toLowerCase();
-  var store = findStoreByEmail(email);
-  if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var actor = resolveActor(body);
+  if (!actor) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var email = actor.email;
+  var store = actor.store;
   var id = String(body.id || '');
   var rows = readRows('tasks');
   var hit = null;

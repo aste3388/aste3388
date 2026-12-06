@@ -886,7 +886,7 @@
     const total = (confAll.place || { main: [], sub: [] }).main.length + (confAll.place || { main: [], sub: [] }).sub.length;
     if (!dbOn()) { addKeywordTask(store, confAll, total); return; }
     gasCall('saveKeywords', {
-      email: S.session ? S.session.email : '', storeId: store.id, platforms: confAll,
+      email: S.session ? S.session.email : '', key: isMaster() ? DB.key : '', storeId: store.id, platforms: confAll,
     }).then(() => { S.sync.lastAt = nowStamp(); save(); syncChips(); })
       .catch(() => {
         addKeywordTask(store, confAll, total);
@@ -1096,7 +1096,7 @@
   function dbSaveSale(storeId, date, amount) {
     if (!dbOn()) return Promise.resolve(false);
     return gasCall('saveSale', {
-      email: S.session ? S.session.email : '',
+      email: S.session ? S.session.email : '', key: isMaster() ? DB.key : '',
       storeId, date, amount,
     }).then(() => { S.sync.lastAt = nowStamp(); save(); syncChips(); return true; })
       .catch(() => { toast('매출은 이 기기에 저장했습니다. 시트 반영은 연결 후 다시 시도됩니다.', 'wine'); return false; });
@@ -1416,7 +1416,7 @@
     store.beforeWeek = Number($('#anaBefore').value) || 0;
     save();
     if (dbOn()) {
-      gasCall('saveStoreMeta', { email: S.session ? S.session.email : '', storeId: store.id, mktgStart: store.mktgStart, beforeWeek: store.beforeWeek })
+      gasCall('saveStoreMeta', { email: S.session ? S.session.email : '', key: isMaster() ? DB.key : '', storeId: store.id, mktgStart: store.mktgStart, beforeWeek: store.beforeWeek })
         .catch(() => {});
     }
     closeModal();
@@ -2133,7 +2133,7 @@
     renderTasks(currentStore());
     toast('회신을 저장했습니다.');
     if (dbOn()) {
-      gasCall('replyTask', { email: S.session ? S.session.email : '', id: t.id, status: t.status, memo: t.memo })
+      gasCall('replyTask', { email: S.session ? S.session.email : '', key: isMaster() ? DB.key : '', storeId: currentStore().id, id: t.id, status: t.status, memo: t.memo })
         .then(() => { S.sync.lastAt = nowStamp(); save(); syncChips(); })
         .catch(() => toast('시트 반영은 연결 후 다시 시도됩니다.', 'wine'));
     }
