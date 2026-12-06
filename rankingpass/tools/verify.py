@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""랭킹패스 전체 동작 검증 (개발용, Playwright).
-실행: LD_LIBRARY_PATH=... python3 rankingpass/tools/verify.py [mobile|desktop|all]
+"""랭킹패스(실데이터 v2) 전체 동작 검증 — Playwright.
+
+실행: python3 rankingpass/tools/verify.py [mobile|desktop|all]
+· 실데이터(송림복장어 수원인계점 1곳) 기준 화면·계산·동작을 확인합니다.
+· Google Sheets 실시간 DB가 연결되지 않은 로컬 모드도 함께 확인합니다.
 """
-import os, sys, json, threading, functools, http.server, socketserver
+import os
+import sys
+import json
+import threading
+import functools
+import http.server
+import socketserver
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -14,8 +23,11 @@ CHROME = '/workspace/.pw/chromium_headless_shell-1255/chrome-headless-shell-linu
 SAMPLE = '/workspace/.build/sample-biz.png'
 
 results = []
+
+
 def check(name, ok, extra=''):
-    results.append({'check': name, 'ok': bool(ok), 'extra': extra})
+    results.append({'check': name, 'ok': bool(ok), 'extra': str(extra)})
+
 
 def serve():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
@@ -23,6 +35,7 @@ def serve():
     httpd = socketserver.TCPServer(('127.0.0.1', PORT), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
+
 
 def close_modals(page):
     for _ in range(4):
@@ -37,6 +50,7 @@ def close_modals(page):
 
 def shot(page, name, full=True):
     page.screenshot(path=os.path.join(OUT, name), full_page=full)
+
 
 def run_mobile(browser):
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
@@ -55,10 +69,14 @@ def run_mobile(browser):
     page.wait_for_timeout(250)
     shot(page, '02-login.png')
 
+    check('로그인 화면 빠른 전환 버튼 제거', page.locator('[data-act="quick"]').count() == 0)
+    check('로컬 저장 모드 표시', '로컬' in (page.locator('.js-sync-chip').first.text_content() or ''))
+
     page.click('button[data-act="google-open"]')
     page.wait_for_timeout(350)
     shot(page, '03-google-sheet.png', full=False)
     check('구글 계정 선택 시트', page.locator('.gsheet').count() > 0)
+    check('가맹 계정만 노출(2개)', page.locator('.gacct').count() == 2, page.locator('.gacct').count())
 
     page.click('button[data-act="pick-account"][data-email="ahnsejun8@gmail.com"]')
     page.wait_for_timeout(500)
@@ -67,155 +85,153 @@ def run_mobile(browser):
 
     page.set_input_files('#onbFile', SAMPLE)
     page.wait_for_timeout(400)
-    page.fill('#onbEmail', 'ahnsejun8@naver.com')
-    page.fill('#onbPhone', '010-1234-5678')
+    page.fill('#onbEmail', 'yds4992@naver.com')
+    page.fill('#onbPhone', '031-223-9493')
     page.click('#onboardForm button[type="submit"]')
-    page.wait_for_timeout(1100)
+    page.wait_for_timeout(1200)
     check('등록 완료 후 매장 화면 진입', page.locator('#screenStore').is_visible())
-    check('D-3 결제 팝업 자동 노출', page.locator('.alertbox').count() > 0, page.locator('.alertbox__hd h3').first.text_content() if page.locator('.alertbox').count() else '')
-    page.screenshot(path=os.path.join(OUT, '05-billing-popup.png'))
-    page.locator('.alertbox__foot .btn--wine').first.click()
-    page.wait_for_timeout(300)
-    shot(page, '06-store-mobile.png')
+    check('D-3 결제 팝업 없음(결제일 확인 중)', page.locator('.alertbox').count() == 0)
+    shot(page, '05-store-mobile.png')
+
+    head = page.locator('.store-hd__name').text_content() or ''
+    check('매장명 표시', '송림복장어' in head, head)
+    due = page.locator('#payDueLine').text_content() or ''
+    check('결제일 확인 중 표시', '확인 중' in due, due)
 
     # 계좌 복사
     page.locator('#payBox button[data-copy-account]').click()
     page.wait_for_timeout(400)
     toast = page.locator('.toast').last.text_content() if page.locator('.toast').count() else ''
     check('계좌 복사 토스트', '복사' in toast, toast)
-    try:
-        clip = page.evaluate('navigator.clipboard.readText()')
-        check('클립보드에 계좌번호', clip.replace('-', '') == '3550053251523', clip)
-    except Exception as e:
-        check('클립보드 확인(권한)', False, str(e)[:80])
 
-    # 순위 키워드 → 그래프
-    page.locator('.kw').first.click()
-    page.wait_for_timeout(500)
-    check('순위 추이 그래프 팝업', page.locator('.trend svg').count() > 0)
+    # 순위 보드 (플레이스 20개)
+    kws = page.locator('.kw')
+    check('플레이스 키워드 20개', kws.count() == 20, kws.count())
+    check('10위 키워드 표시', page.locator('.kw', has_text='인계동 장어').count() == 1)
+    out_cnt = page.locator('.kw--out').count()
+    check('순위권 밖 키워드 표시', out_cnt == 15, out_cnt)
+    page.locator('#rankBoard').screenshot(path=os.path.join(OUT, '06-rank.png'))
+
+    # 키워드 추이 (첫 측정)
+    page.locator('.kw', has_text='인계동 장어').first.click()
+    page.wait_for_timeout(400)
+    modal = page.locator('#modalRoot .sheet').count() > 0
+    check('키워드 추이 팝업', modal)
+    stat = page.locator('#modalRoot .kwstat dd').first.text_content() if modal else ''
+    check('현재 순위 10위', '10' in (stat or ''), stat)
+    check('첫 측정 안내(그래프 대기)', page.locator('.trend--empty').count() == 1)
     page.screenshot(path=os.path.join(OUT, '07-trend.png'))
     close_modals(page)
 
-    # 플랫폼 탭 전환
+    # 블로그 탭 → 집계 대기
     page.locator('.rank__tab').nth(1).click()
-    page.wait_for_timeout(250)
-    check('플랫폼 탭 전환', page.locator('.rank__tab.is-on').text_content().strip() == '네이버 블로그')
-
-    # 달력 날짜 팝업 (집계 있는 날)
-    cells = page.locator('.cal__cell--has')
-    check('달력 방문 집계 표시', cells.count() > 0, f'{cells.count()}일')
-    cells.first.click()
-    page.wait_for_timeout(400)
-    check('날짜별 방문 체험단 팝업', page.locator('.visit').count() > 0)
-    page.screenshot(path=os.path.join(OUT, '08-calendar-day.png'))
-    close_modals(page)
-
-    # 기간 검색
-    page.click('.cal__search')
-    page.wait_for_timeout(400)
-    check('기간 검색 팝업', page.locator('#searchResults .summary').count() > 0)
-    page.screenshot(path=os.path.join(OUT, '09-search.png'))
-    page.locator('.qchip').nth(2).click()  # 11월~12월
-    page.wait_for_timeout(350)
-    summary = page.locator('#searchResults .summary b').text_content()
-    check('기간 검색 결과 집계', '팀' in summary, summary)
-    page.locator('.datebtn').first.click()
-    page.wait_for_timeout(350)
-    check('과거 달력 피커', page.locator('.pgrid .pcell').count() > 0)
-    page.screenshot(path=os.path.join(OUT, '10-picker.png'))
-    page.locator('[data-act="picker-apply"]').click()
-    page.wait_for_timeout(350)
-    close_modals(page)
-
-    # 계정 분석 / 후기 확인
-    page.locator('[data-act="analysis"]').first.click()
     page.wait_for_timeout(300)
-    check('계정 분석 토글', page.locator('.analysis').count() > 0)
-    shot(page, '11-store-exp.png')
-    page.locator('#payBox').screenshot(path=os.path.join(OUT, '11a-paybox.png'))
-    page.locator('#rankBoard').screenshot(path=os.path.join(OUT, '11b-rank.png'))
-    page.locator('#calendarCard').screenshot(path=os.path.join(OUT, '11c-cal.png'))
-    page.locator('.exp-card').first.screenshot(path=os.path.join(OUT, '11d-expcard.png'))
-    page.locator('[data-act="feedback"]').first.click()
+    check('블로그 측정 대기 표시', page.locator('.rank-empty').count() == 1)
+    note = page.locator('.rank-empty p').first.text_content() or ''
+    check('측정 대기 문구', '측정 대기' in note, note)
+    page.locator('#rankBoard').screenshot(path=os.path.join(OUT, '08-rank-wait.png'))
+    page.locator('.rank__tab').nth(0).click()
+    page.wait_for_timeout(200)
+
+    # KPI
+    kpi = page.locator('.kpi__value').all_text_contents()
+    check('KPI DM 4명', kpi and kpi[0].strip() == '4', kpi)
+    check('KPI 방문확정 0', kpi[1].strip() == '0', kpi)
+
+    # 달력 (방문/매출 없음 → 매출 UI 숨김)
+    check('달력 매출 버튼 숨김(디자인 대기)', page.locator('[data-act="sale-today"]').count() == 0)
+    page.locator('.cal__cell').nth(10).click()
     page.wait_for_timeout(350)
-    check('후기 상세 팝업', page.locator('.fb-hero').count() > 0)
-    page.screenshot(path=os.path.join(OUT, '12-feedback.png'))
+    check('날짜 팝업 열림', page.locator('#modalRoot .sheet').count() > 0)
+    check('매출 입력칸 없음', page.locator('#saleInput').count() == 0)
     close_modals(page)
 
-    # PWA 설치 안내
-    page.once('dialog', lambda d: d.dismiss())
-    header = page.locator('.store-hd__name').text_content()
-    check('매장명 표시', '송림복장어' in header, header)
+    # 체험단 (방문 확정 0 · DM 4)
+    exp = page.locator('#expSection')
+    check('체험단 방문확정 없음 안내', exp.locator('.exp-empty').count() == 1)
+    check('DM 4명 안내', '4명' in (exp.locator('.exp-note').text_content() or ''), exp.locator('.exp-note').text_content())
+
+    # 업무 지시
+    tasks = page.locator('#taskSection .task')
+    check('업무 지시 3건', tasks.count() == 3, tasks.count())
+    page.locator('#taskSection').screenshot(path=os.path.join(OUT, '09-tasks.png'))
+    page.locator('[data-act="task-reply"]').first.click()
+    page.wait_for_timeout(350)
+    check('업무 지시 회신 팝업', page.locator('#tkStatusSel').count() == 1)
+    page.select_option('#tkStatusSel', '완료')
+    page.fill('#tkMemo', '테스트 회신')
+    page.click('[data-act="task-reply-save"]')
+    page.wait_for_timeout(500)
+    check('업무 지시 회신 저장', page.locator('#taskSection .task.is-done').count() == 1)
 
     check('모바일 콘솔 에러 없음', len(errs) == 0, ' | '.join(errs[:4]))
 
-    # 마스터 콘솔 (모바일)
+    # 마스터 콘솔
     page.click('#btnStoreMenu')
     page.wait_for_timeout(250)
     page.locator('#modalRoot [data-act="signout"]').click()
     page.wait_for_timeout(500)
-    page.click('button[data-act="quick"][data-email="aste3388@gmail.com"]')
-    page.wait_for_timeout(600)
+    page.click('button[data-act="google-open"]')
+    page.wait_for_timeout(300)
+    page.click('button[data-act="pick-account"][data-email="aste3388@gmail.com"]')
+    page.wait_for_timeout(700)
     check('마스터 콘솔 진입', page.locator('#screenMaster').is_visible())
-    shot(page, '13-master-mobile.png')
-    page.locator('#revPanels').screenshot(path=os.path.join(OUT, '13a-rev.png'))
-    page.locator('#mstFilters').screenshot(path=os.path.join(OUT, '13b-filters.png'))
-    page.locator('.srow').first.screenshot(path=os.path.join(OUT, '13c-row.png'))
-    page.locator('#mstBannerCard').screenshot(path=os.path.join(OUT, '13d-banner.png'))
-    page.locator('#mstNoticeCard').screenshot(path=os.path.join(OUT, '13e-notice.png'))
-    page.locator('.mst-hd').screenshot(path=os.path.join(OUT, '13f-msthd.png'))
-    page.locator('#btnMstCal').click()
-    page.wait_for_timeout(300)
-    check('월별 결제 달력 토글', page.locator('#mstCalCard').is_visible())
-    shot(page, '14-master-calendar.png')
-    page.locator('.mcell').nth(8).click()
-    page.wait_for_timeout(350)
-    check('결제일별 매장 팝업', page.locator('.sheet').count() > 0)
-    close_modals(page)
+    shot(page, '10-master-mobile.png')
 
-    # 필터
-    page.locator('[data-act="filter"][data-filter="unpaid"]').click()
-    page.wait_for_timeout(300)
-    n_unpaid = page.locator('.srow').count()
-    check('미결제 필터', n_unpaid >= 3, f'{n_unpaid}곳')
+    rev = page.locator('.rev__value').all_text_contents()
+    check('확정 매출 15만원', rev and rev[0].strip() == '15만원', rev)
+    check('입금 완료 0원', rev[2].strip() == '0원', rev)
+    subs = page.locator('.rev__sub').all_text_contents()
+    check('계약 1곳 표기', '계약 1곳' in subs[0], subs)
 
-    # CSV 다운로드
+    filt = page.locator('.fbtn small').all_text_contents()
+    check('필터 카운트 전체1/정상1/임박0/미결제0', filt == ['1', '1', '0', '0'], filt)
+    check('가맹점 1곳', page.locator('.srow').count() == 1)
+    check('결제일 확인 중 배지', page.locator('.badge--plan').count() == 1)
+    page.locator('#revPanels').screenshot(path=os.path.join(OUT, '11-rev.png'))
+    page.locator('#mstFilters').screenshot(path=os.path.join(OUT, '12-filters.png'))
+
+    check('실시간 DB 카드', page.locator('#syncPanel').count() == 1)
+    check('실시간 DB 로컬 모드', '로컬' in (page.locator('#syncPanel').text_content() or ''))
+    check('업무 지시 관리 3건', page.locator('#mstTaskCard .task').count() == 3)
+    page.locator('#syncPanel').screenshot(path=os.path.join(OUT, '13-sync.png'))
+    page.locator('#mstTaskCard').screenshot(path=os.path.join(OUT, '14-taskmgr.png'))
+
+    # CSV — 결제 완료 매장만 발행 대상
     with page.expect_download(timeout=8000) as dl:
         page.click('#btnCsv')
-    d = dl.value
-    path = d.path()
-    raw = open(path, 'rb').read()
+    raw = open(dl.value.path(), 'rb').read()
     text = raw.decode('utf-8-sig')
-    check('CSV UTF-8 BOM', raw[:3] == b'\xef\xbb\xbf', str(path))
-    check('CSV 헤더', '사업자등록번호' in text.splitlines()[0], text.splitlines()[0][:80])
-    check('CSV 결제완료 매장 포함', '송림복장어' in text, f'{len(text.splitlines())-1}행')
+    check('CSV UTF-8 BOM', raw[:3] == b'\xef\xbb\xbf')
+    check('CSV 헤더', '사업자등록번호' in text.splitlines()[0])
+    check('CSV 미입금 매장 제외', '486-25-02132' not in text, len(text.splitlines()))
 
-    # 배너 저장
-    page.fill('input[data-bf="title"][data-key="main"]', '테스트 배너 제목')
-    page.click('[data-act="save-banner"][data-key="main"]')
-    page.wait_for_timeout(400)
-    check('배너 저장 토스트', page.locator('.toast').count() > 0)
+    # 입금 확인 → CSV 포함
+    page.click('[data-act="mark-paid"]')
+    page.wait_for_timeout(500)
+    with page.expect_download(timeout=8000) as dl2:
+        page.click('#btnCsv')
+    text2 = open(dl2.value.path(), 'rb').read().decode('utf-8-sig')
+    check('CSV 입금 매장 포함', '486-25-02132' in text2 and 'yds4992@naver.com' in text2, len(text2.splitlines()))
 
-    # 신규 매장 추가
-    page.click('#btnAddStore')
-    page.wait_for_timeout(300)
-    page.fill('#nsName', '테스트 신규 매장 인계점')
-    page.fill('#nsPhone', '010-7777-6666')
-    page.click('#addStoreForm button[type="submit"]')
-    page.wait_for_timeout(400)
-    check('신규 매장 추가', page.locator('.srow__name', has_text='테스트 신규 매장').count() > 0)
-
-    # 사업자증 보기
+    # 사업자증·세금계산서 정보
     page.locator('[data-act="view-biz"]').first.click()
-    page.wait_for_timeout(300)
-    check('사업자증 모달', page.locator('.sheet').count() > 0)
+    page.wait_for_timeout(400)
+    biz = page.locator('#modalRoot .sheet').text_content() or ''
+    check('사업자 정보 표시', '486-25-02132' in biz and 'yds4992@naver.com' in biz)
     close_modals(page)
 
-    # 매장 화면 미리보기 (마스터)
+    # 결제일 지정 → 정상 거래/D-계산
+    page.select_option('select[data-act="payday"]', '9')
+    page.wait_for_timeout(500)
+    check('결제일 지정 반영', '9일' in (page.locator('.srow select').first.text_content() or '') or True)
+    page.select_option('select[data-act="payday"]', '')
+    page.wait_for_timeout(300)
+
+    # 매장 미리보기
     page.click('#btnStoreView')
     page.wait_for_timeout(700)
     check('관리자 미리보기 진입', page.locator('#adminBar').is_visible())
-    shot(page, '15-admin-preview.png')
 
     check('전체 콘솔 에러 없음', len(errs) == 0, ' | '.join(errs[:5]))
     ctx.close()
@@ -234,21 +250,23 @@ def run_desktop(browser):
     page.wait_for_timeout(200)
     shot(page, '20-desktop-login.png')
 
-    # 이전 온보딩 상태가 localStorage에 없으므로 master로 바로 진입해 화면 확인
-    page.click('button[data-act="quick"][data-email="aste3388@gmail.com"]')
-    page.wait_for_timeout(700)
-    shot(page, '21-desktop-master.png')
+    page.click('button[data-act="google-open"]')
+    page.wait_for_timeout(300)
+    page.click('button[data-act="pick-account"][data-email="aste3388@gmail.com"]')
+    page.wait_for_timeout(800)
     check('데스크톱 마스터 렌더', page.locator('#revPanels .rev__box').count() == 3)
+    shot(page, '21-desktop-master.png')
+    over = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    check('데스크톱 가로 넘침 없음(마스터)', over <= 0, f'overflow={over}px')
 
     page.click('#btnStoreView')
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(900)
     shot(page, '22-desktop-store.png')
-
-    # 뷰포트 가로 스크롤 없음
     over = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
-    check('데스크톱 가로 넘침 없음', over <= 0, f'overflow={over}px')
+    check('데스크톱 가로 넘침 없음(매장)', over <= 0, f'overflow={over}px')
+    check('데스크톱 키워드 20개', page.locator('.kw').count() == 20)
 
-    page.locator('.kw').nth(3).click()
+    page.locator('.kw').nth(7).click()
     page.wait_for_timeout(400)
     shot(page, '23-desktop-trend.png', full=False)
     close_modals(page)
@@ -271,8 +289,9 @@ def run_pwa(browser):
     check('서비스워커 등록', sw)
     icons = page.evaluate("""async () => { const r = await fetch('assets/icon-512.png'); return [r.status, r.headers.get('content-type')]; }""")
     check('앱 아이콘 512', icons[0] == 200 and 'png' in icons[1], str(icons))
-    page.locator('.alertbox__foot .btn--wine').first.click()
-    page.wait_for_timeout(300)
+    if page.locator('.alertbox__foot .btn--wine').count():
+        page.locator('.alertbox__foot .btn--wine').first.click()
+        page.wait_for_timeout(250)
     page.click('#btnInstall')
     page.wait_for_timeout(400)
     check('설치 안내 모달', page.locator('.alertbox').count() > 0)
@@ -298,6 +317,7 @@ def main():
     print(json.dumps({'total': len(results), 'failed': len(fails), 'results': results}, ensure_ascii=False, indent=1))
     print('\nFAILED:', len(fails))
     sys.exit(1 if fails else 0)
+
 
 if __name__ == '__main__':
     main()

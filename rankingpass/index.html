@@ -27,7 +27,7 @@
 <meta property="og:url" content="https://aste3388.github.io/aste3388/rankingpass/" />
 <meta name="twitter:card" content="summary_large_image" />
 
-<link rel="stylesheet" href="style.css?v=20261206c" />
+<link rel="stylesheet" href="style.css?v=20261206d" />
 </head>
 <body>
 
@@ -120,6 +120,7 @@
         <div class="store-hd__row">
           <div class="js-wordmark js-wordmark--sm"></div>
           <div class="store-hd__chips">
+            <span class="chip chip--sync js-sync-chip" hidden></span>
             <span class="chip chip--auth" id="hdAccount" title="인증된 Google 계정"></span>
             <button class="chip chip--master" id="btnMaster" type="button" hidden>👑 MASTER ADMIN</button>
             <button class="iconbtn" id="btnStoreMenu" type="button" aria-label="계정 메뉴">⋯</button>
@@ -150,6 +151,9 @@
         <!-- 월별 달력 -->
         <section class="card cal" id="calendarCard" aria-label="월별 방문 달력"></section>
 
+        <!-- 업무 지시 (매장 피클용 · 시트 연동) -->
+        <section class="card tasks" id="taskSection" aria-label="업무 지시"></section>
+
         <!-- KPI -->
         <section class="kpi" id="kpiRow" aria-label="이번 달 핵심 지표"></section>
 
@@ -177,6 +181,7 @@
         <div class="mst-hd__row">
           <div class="js-wordmark js-wordmark--sm"></div>
           <span class="badge-master">👑 MASTER ADMIN</span>
+          <span class="chip chip--sync js-sync-chip" hidden></span>
           <div class="mst-hd__acts">
             <button class="btn btn--sm btn--ghostlight" id="btnStoreView" type="button">매장 화면 보기</button>
             <button class="btn btn--sm btn--ghostlight" id="btnMstLogout" type="button">로그아웃</button>
@@ -188,6 +193,8 @@
     </header>
 
     <main class="wrap mst-main">
+      <section class="card syncpanel" id="syncPanel" aria-label="실시간 DB 연결"></section>
+
       <section class="rev" id="revPanels" aria-label="이번 달 매출"></section>
 
       <div class="rev-actions">
@@ -210,6 +217,8 @@
 
       <section class="card" id="mstCalCard" hidden aria-label="월별 결제 달력"></section>
 
+      <section class="card slotcard" id="mstTaskCard" aria-label="업무 지시"></section>
+
       <section class="card slotcard" id="mstBannerCard" aria-label="상단 고정 배너 2종 관리"></section>
 
       <section class="card slotcard" id="mstNoticeCard" aria-label="공지사항 관리"></section>
@@ -227,7 +236,7 @@
 <div class="modal-root" id="modalRoot" aria-live="polite"></div>
 <div class="toast-root" id="toastRoot" role="status" aria-live="polite"></div>
 
-<script src="js/data.js?v=20261206c"></script>
-<script src="js/app.js?v=20261206c"></script>
+<script src="js/data.js?v=20261206d"></script>
+<script src="js/app.js?v=20261206d"></script>
 </body>
 </html>

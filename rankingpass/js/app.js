@@ -1,21 +1,31 @@
 /* ============================================================
    랭킹패스 — 화면 렌더 & 동작
+   · 실데이터 버전(v2): 시연용 샘플 가맹점 제거, 실제 매장 1곳 기준
+   · 실시간 DB 계층: GAS 웹앱 URL이 설정되면 원격 동기화,
+     없으면 이 브라우저(localStorage) 폴백
    ============================================================ */
 (function () {
   'use strict';
   const RP = window.RP;
-  const KEY = 'rankingpass.v1';
+  const KEY = 'rankingpass.v2';
+  const LEGACY_KEY = 'rankingpass.v1';
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
   /* ---------- 상태 ---------- */
   function loadState() {
     try {
+      try { localStorage.removeItem(LEGACY_KEY); } catch (e0) {}   // 시연용 142곳 샘플 상태 폐기
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const p = JSON.parse(raw);
-        if (p && p.v === 1 && Array.isArray(p.stores) && p.stores.length) {
+        if (p && p.v === RP.VERSION && Array.isArray(p.stores) && p.stores.length) {
           p.ui = p.ui || {};
+          p.sync = p.sync || { lastAt: '', mode: 'local', dirty: false };
+          if (!p.ranks) p.ranks = {};
+          if (!p.rankTrend) p.rankTrend = {};
+          if (!p.sales) p.sales = {};
+          if (!Array.isArray(p.tasks)) p.tasks = [];
           if (!p.ui.calMonth) p.ui.calMonth = monthKey(new Date());
           if (!p.ui.mstMonth) p.ui.mstMonth = monthKey(new Date());
           return p;
@@ -31,10 +41,161 @@
   let S = loadState();
   let installPrompt = null;
   let currentModal = null;
+  const SALES_UI = !!(RP.CONFIG && RP.CONFIG.salesUi);   // 일일 매출·분석 UI (디자인 확정 전 숨김)
 
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch (e) { toast('저장 공간이 부족해 일부 내용이 유지되지 않을 수 있습니다.', 'wine'); }
+  }
+
+  /* ============================================================
+     실시간 DB — Google Sheets + Apps Script
+     · GAS 웹앱 URL이 설정되면 시트가 원본(원격 동기화)
+     · 설정되지 않으면 이 브라우저(localStorage)만 사용(로컬 폴백)
+     ============================================================ */
+  const DB = { url: '', key: '', busy: false, error: '' };
+  let pushTimer = null;
+
+  function readLocal(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  function nowStamp() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+  function dbInit() {
+    DB.url = (readLocal('rankingpass.gasUrl', '') || RP.CONFIG.gasUrl || '').trim();
+    DB.key = readLocal('rankingpass.adminKey', '');
+    const q = new URLSearchParams(location.search);
+    if (q.get('gas')) DB.url = q.get('gas').trim();
+    if (q.get('key')) DB.key = q.get('key').trim();
+  }
+  function dbOn() { return !!DB.url; }
+
+  function gasCall(action, payload, timeoutMs) {
+    if (!DB.url) return Promise.reject(new Error('no_server'));
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 25000);
+    return fetch(DB.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action }, payload || {})),
+      redirect: 'follow',
+      signal: ctrl.signal,
+    }).then((res) => res.json()).then((data) => {
+      clearTimeout(timer);
+      if (!data || data.ok === false) throw new Error((data && data.message) || '서버 응답 오류');
+      return data;
+    }).catch((err) => {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function normalizeStore(s) {
+    const o = Object.assign({}, s);
+    o.fee = Number(o.fee) || RP.CONFIG.fee;
+    o.payDay = o.payDay ? Number(o.payDay) : null;
+    o.paid = o.paid === true || o.paid === 'TRUE' || o.paid === 'true';
+    o.taxIssued = o.taxIssued === true || o.taxIssued === 'TRUE' || o.taxIssued === 'true';
+    return o;
+  }
+
+  function applyRemote(d) {
+    if (Array.isArray(d.stores) && d.stores.length) S.stores = d.stores.map(normalizeStore);
+    if (d.banners && d.banners.login && d.banners.main) S.banners = d.banners;
+    if (Array.isArray(d.notices) && d.notices.length) S.notices = d.notices;
+    if (d.ranks && typeof d.ranks === 'object') S.ranks = d.ranks;
+    if (d.rankTrend && typeof d.rankTrend === 'object') S.rankTrend = d.rankTrend;
+    if (Array.isArray(d.exps)) S.exps = d.exps;
+    if (Array.isArray(d.tasks)) S.tasks = d.tasks;
+    if (d.sales && typeof d.sales === 'object') S.sales = d.sales;
+    if (d.onboard && typeof d.onboard === 'object') Object.assign(S.onboard, d.onboard);
+    S.sync.lastAt = nowStamp();
+    S.sync.mode = 'remote';
+    S.sync.dirty = false;
+    save();
+    syncChips();
+  }
+
+  /** 원격에서 내려받기 — 세션에 따라 마스터/매장 범위가 달라집니다. */
+  function dbPull(silent) {
+    if (!dbOn()) return Promise.resolve(false);
+    const master = S.session && S.session.email === RP.CONFIG.masterEmail;
+    const email = S.session && S.session.email ? S.session.email : '';
+    const action = master ? 'snapshot' : email ? 'storeData' : 'publicData';
+    DB.busy = true;
+    return gasCall(action, { key: master ? DB.key : '', email })
+      .then((res) => { applyRemote(res.data || {}); DB.error = ''; if (!silent) toast('실시간 DB에서 최신 데이터를 받았습니다.'); return true; })
+      .catch((err) => {
+        DB.error = err && err.name === 'AbortError' ? '응답 지연' : (err.message || '연결 실패');
+        S.sync.mode = S.sync.mode === 'remote' ? 'remote' : 'local';
+        syncChips();
+        if (!silent) toast('실시간 DB에 연결하지 못했습니다. 이 브라우저 저장값을 계속 사용합니다.', 'wine');
+        return false;
+      })
+      .then((r) => { DB.busy = false; return r; });
+  }
+
+  /** 마스터 변경값(배너·공지·결제일·입금·계산서·업무지시) 시트로 올리기 */
+  function dbPushMaster() {
+    if (!dbOn()) return Promise.resolve(false);
+    if (!(S.session && S.session.email === RP.CONFIG.masterEmail)) return Promise.resolve(false);
+    return gasCall('saveMaster', {
+      key: DB.key, stores: S.stores, banners: S.banners, notices: S.notices, tasks: S.tasks,
+    }).then((res) => {
+      S.sync.lastAt = nowStamp();
+      S.sync.mode = 'remote';
+      S.sync.dirty = false;
+      S.sync.error = '';
+      save(); syncChips();
+      return true;
+    }).catch((err) => {
+      S.sync.dirty = true;
+      S.sync.error = err && err.message ? err.message : '전송 실패';
+      save(); syncChips();
+      toast('실시간 DB 저장에 실패해 이 브라우저에 보관했습니다. 연결 후 [전체 올리기]로 반영하세요.', 'wine');
+      return false;
+    });
+  }
+  function dbPushSoon() {
+    if (!dbOn()) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(dbPushMaster, 900);
+  }
+
+  /** 점주 온보딩(사업자등록증·이메일·폰번호) 시트 반영 */
+  function dbSaveOnboard(rec) {
+    if (!dbOn()) return Promise.resolve(false);
+    return gasCall('saveOnboard', {
+      email: S.session ? S.session.email : '',
+      storeId: currentStore() ? currentStore().id : '',
+      bizName: rec.bizName, bizType: rec.bizType, bizData: rec.biz,
+      taxEmail: rec.taxEmail, phone: rec.phone,
+    }, 45000).then((res) => {
+      if (res && res.data && res.data.fileUrl && S.onboard[(S.session.email || '').toLowerCase()]) {
+        S.onboard[(S.session.email || '').toLowerCase()].bizUrl = res.data.fileUrl;
+        S.onboard[(S.session.email || '').toLowerCase()].biz = '';
+        save();
+      }
+      return true;
+    }).catch(() => {
+      toast('사업자등록증은 이 기기에 보관했습니다. 실시간 DB 연결 후 다시 전송됩니다.', 'wine');
+      return false;
+    });
+  }
+
+  function syncChips() {
+    const live = S.sync.mode === 'remote' && dbOn();
+    const label = !dbOn()
+      ? '⚪ 로컬 저장 모드'
+      : live
+        ? `🟢 실시간 DB · ${S.sync.lastAt ? S.sync.lastAt.slice(11) + ' 동기화' : '연결됨'}`
+        : (DB.error ? `🔴 DB 연결 실패 · ${DB.error}` : '🟡 DB 연결 중');
+    $$('.js-sync-chip').forEach((el) => {
+      el.textContent = label;
+      el.classList.toggle('is-live', live);
+      el.classList.toggle('is-off', !dbOn());
+      el.hidden = false;
+    });
   }
 
   /* ---------- 날짜 · 숫자 ---------- */
@@ -59,6 +220,7 @@
     return money(n) + '원';
   }
   function ddayOf(store) {
+    if (!store.payDay) return null;
     const t = new Date();
     const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
     const due = new Date(today.getFullYear(), today.getMonth(), store.payDay);
@@ -66,6 +228,7 @@
   }
   function payStatus(store) {
     const d = ddayOf(store);
+    if (!store.payDay) return { key: 'plan', group: 'normal', label: '결제일 확인 중', d: null };
     if (store.paid) return { key: 'paid', group: 'normal', label: '정상 거래', d };
     if (d > 3) return { key: 'plan', group: 'normal', label: `결제 예정 D-${d}`, d };
     if (d >= 1) return { key: 'due', group: 'due', label: `D-${d} 임박`, d };
@@ -74,7 +237,7 @@
   }
   function isLocked(store) {
     const st = payStatus(store);
-    return !store.paid && st.d < 0;
+    return !store.paid && st.d != null && st.d < 0;
   }
 
   /* ---------- 공통 헬퍼 ---------- */
@@ -170,9 +333,26 @@
     S.session = { email, at: new Date().toISOString() };
     S.ui.adminStoreId = null;
     save();
-    if (email === RP.CONFIG.masterEmail) { go('master'); toast(`${RP.CONFIG.masterName} 대표님, 마스터 콘솔로 접속했습니다.`); return; }
+    if (email === RP.CONFIG.masterEmail) { go('master'); toast(`${RP.CONFIG.masterName} 대표님, 마스터 콘솔로 접속했습니다.`); dbPull(true).then((ok) => { if (ok) refreshScreen(); }); return; }
     const store = S.stores.find((x) => x.email.toLowerCase() === email.toLowerCase());
     if (!store) {
+      if (dbOn()) {
+        toast('실시간 DB에서 가맹 정보를 확인하고 있습니다…');
+        gasCall('login', { email }).then((res) => {
+          if (res && res.data && res.data.store) {
+            const st = normalizeStore(res.data.store);
+            if (!S.stores.some((x) => x.id === st.id)) S.stores.push(st);
+            save(); signIn(email);
+          } else {
+            S.session = null; save(); renderLogin();
+            toast('아직 랭킹패스 가맹 등록이 되지 않은 계정입니다. 아성투에버로 문의해 주세요.', 'wine');
+          }
+        }).catch(() => {
+          S.session = null; save(); renderLogin();
+          toast('가맹 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'wine');
+        });
+        return;
+      }
       S.session = null; save(); renderLogin();
       toast('아직 랭킹패스 가맹 등록이 되지 않은 계정입니다. 아성투에버로 문의해 주세요.', 'wine');
       return;
@@ -182,9 +362,17 @@
       toast('최초 로그인입니다. 세금계산서·정산 정보를 등록해 주세요.');
       const el = $('#onboardArea');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      dbPull(true);
       return;
     }
     go('store');
+    dbPull(true).then((ok) => { if (ok) refreshScreen(); });
+  }
+
+  function refreshScreen() {
+    if (!S.session) return;
+    if (S.session.email === RP.CONFIG.masterEmail) { if (!$('#screenMaster').hidden || S.session) renderMaster(); return; }
+    if (onboardOf(S.session.email) && !$('#screenStore').hidden) renderStore();
   }
 
   function signOut() {
@@ -240,6 +428,7 @@
     $('#screenMaster').hidden = true;
     renderBanners();
     renderAuthArea();
+    syncChips();
     renderOnboard();
     renderNotices();
     syncInstallCard();
@@ -266,10 +455,8 @@
         <span>Google 계정으로 안전하게 로그인</span>
       </button>
       <p class="login-hint">가맹 등록된 Google 계정으로만 내 매장 화면이 열립니다.</p>
-      <div style="margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
-        <button class="btn btn--sm btn--ghostlight" type="button" data-act="quick" data-email="${RP.CONFIG.masterEmail}" style="color:#F1E3C4">👑 대표님 계정</button>
-        <button class="btn btn--sm btn--ghostlight" type="button" data-act="quick" data-email="${RP.CONFIG.demoStoreEmail}" style="color:#F1E3C4">🏬 송림복 인계점</button>
-      </div>`;
+      <p class="login-hint js-sync-chip" style="margin-top:6px;font-size:11px" hidden></p>
+      <p class="login-hint" style="margin-top:10px;font-size:11px;color:#8E8A7C">가맹 문의 · 아성투에버 고객센터 (평일 10:00~18:00)</p>`;
   }
 
   function renderOnboard() {
@@ -394,6 +581,7 @@
       store.phone = phone;
       save();
       toast('등록이 완료되었습니다. 랭킹패스 매장 화면을 엽니다.');
+      dbSaveOnboard(S.onboard[key]).then(() => dbPull(true));
       go('store');
     });
 
@@ -475,11 +663,12 @@
             <span><span class="gacct__name">한성욱</span><br /><span class="gacct__mail">${RP.CONFIG.masterEmail}</span></span>
             <span class="gacct__tag">대표님 마스터</span>
           </button>
-          <button class="gacct" type="button" data-act="pick-account" data-email="${RP.CONFIG.demoStoreEmail}">
-            <span class="gacct__ava">안</span>
-            <span><span class="gacct__name">안세준</span><br /><span class="gacct__mail">${RP.CONFIG.demoStoreEmail}</span></span>
-            <span class="gacct__tag">송림복 인계점</span>
-          </button>
+          ${S.stores.filter((s) => s.email && s.email.toLowerCase() !== RP.CONFIG.masterEmail).slice(0, 5).map((s) => `
+          <button class="gacct" type="button" data-act="pick-account" data-email="${esc(s.email)}">
+            <span class="gacct__ava">${esc((s.owner || '·')[0])}</span>
+            <span><span class="gacct__name">${esc(s.owner || '점주')}</span><br /><span class="gacct__mail">${esc(s.email)}</span></span>
+            <span class="gacct__tag">${esc(s.shortName || s.name)}</span>
+          </button>`).join('')}
         </div>
         <div class="gsheet__other">
           <input type="email" id="otherEmail" placeholder="다른 Google 계정 이메일" autocomplete="email" />
@@ -525,17 +714,21 @@
       bar.hidden = true;
     }
 
-    $('#hdStoreName').textContent = store.name;
+    $('#hdStoreName').textContent = store.shortName || store.name;
+    $('#hdStoreName').title = store.name;
     $('#hdToday').textContent = '오늘: ' + todayKo();
     $('#hdAccount').textContent = 'G ' + (S.session ? S.session.email : store.email);
     $('#btnMaster').hidden = !isMaster();
     $('#btnMaster').onclick = () => { S.ui.adminStoreId = null; save(); go('master'); };
 
-    $('#payDueLine').innerHTML = `📅 <b>${esc(store.name)}</b>의 랭킹패스 결제일은 매월 <b>${store.payDay}일</b>입니다.`
-      + (store.paid ? ` <span class="mute" style="color:#A9BDAD">· 이번 달 입금 확인 완료</span>` : '');
+    $('#payDueLine').innerHTML = store.payDay
+      ? `📅 <b>${esc(store.shortName || store.name)}</b>의 랭킹패스 결제일은 매월 <b>${store.payDay}일</b>입니다.`
+        + (store.paid ? ` <span class="mute" style="color:#A9BDAD">· 이번 달 입금 확인 완료</span>` : '')
+      : `📅 <b>${esc(store.shortName || store.name)}</b>의 랭킹패스 결제일은 <b>확인 중</b>입니다.`
+        + (store.contractDate ? ` <span class="mute" style="color:#A9BDAD">· 계약일 ${esc(store.contractDate)}</span>` : '') ;
 
     const warn = $('#payWarn');
-    if (!store.paid && st.d >= 0 && st.d <= 3) {
+    if (!store.paid && st.d != null && st.d >= 0 && st.d <= 3) {
       const dd = st.d === 0 ? 'D-DAY' : 'D-' + st.d;
       warn.hidden = false;
       warn.innerHTML = `<strong>🚨 결제일이 다가왔습니다. 결제를 부탁드립니다. (${dd})</strong><span>※ 미결제 시 결제일 24시가 지나면 서비스 이용이 제한됩니다.</span>`;
@@ -578,11 +771,12 @@
     renderRank();
     renderCalendar();
     renderKpi();
+    renderTasks(store);
     renderExperiences(store);
 
-    // D-3 자동 결제 안내 팝업 (하루 1회)
+    // D-3 자동 결제 안내 팝업 (하루 1회) — 결제일이 확정된 매장만
     const today = todayStr();
-    if (!store.paid && st.d >= 0 && st.d <= 3 && S.seenBilling !== today && !S.ui.adminStoreId) {
+    if (!store.paid && store.payDay && st.d != null && st.d >= 0 && st.d <= 3 && S.seenBilling !== today && !S.ui.adminStoreId) {
       setTimeout(() => openBillingPopup(store, st), 420);
     }
   }
@@ -618,73 +812,101 @@
   }
 
   /* ---------- 순위 보드 ---------- */
+  function ranksOf(store, plat) {
+    const all = (S.ranks || {})[store.id] || {};
+    const r = all[plat] || {};
+    return {
+      main: Array.isArray(r.main) ? r.main : [],
+      sub: Array.isArray(r.sub) ? r.sub : [],
+      measuredAt: r.measuredAt || '',
+      measuredBy: r.measuredBy || '',
+      pending: !!r.pending,
+      note: r.note || '',
+    };
+  }
+
+  function trendSeries(store, plat, kw, item, data) {
+    const t = ((S.rankTrend || {})[store.id] || {})[plat];
+    const arr = t && Array.isArray(t[kw]) ? t[kw].slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)) : [];
+    const numeric = arr.filter((p) => typeof p.rank === 'number');
+    if (numeric.length) return numeric;
+    if (item && typeof item.rank === 'number' && data.measuredAt) return [{ d: data.measuredAt.slice(0, 10), rank: item.rank }];
+    return [];
+  }
+
   function renderRank() {
     const store = currentStore();
     const plat = S.ui.platform || 'place';
-    const data = RP.ranksFor(store, plat);
+    const data = ranksOf(store, plat);
+    const total = data.main.length + data.sub.length;
     const el = $('#rankBoard');
+    const top = data.main.concat(data.sub).filter((x) => typeof x.rank === 'number' && x.rank <= 10).length;
     el.innerHTML = `
       <div class="rank__tabs" role="tablist">
         ${Object.keys(RP.PLATFORM).map((k) => `
-          <button class="rank__tab ${k === plat ? 'is-on' : ''}" type="button" role="tab" aria-selected="${k === plat}" data-act="platform" data-plat="${k}">${RP.PLATFORM[k].label}</button>`).join('')}
+          <button class="rank__tab ${k === plat ? 'is-on' : ''}" type="button" role="tab" aria-selected="${k === plat}" data-act="platform" data-plat="${k}">${RP.PLATFORM[k].label}${ranksOf(store, k).main.length + ranksOf(store, k).sub.length ? '' : ' <i class="tab-wait">대기</i>'}</button>`).join('')}
       </div>
       <div class="rank__meta">
-        <span>광고 제외 <b>진성 순위</b> · 매일 24시 갱신 · 키워드를 누르면 이번 달 추이</span>
-        <span class="rank__legend"><span class="delta-up">▲상승</span><span class="delta-down">▼하락</span><span class="delta-same">-유지</span></span>
+        <span>${data.measuredAt ? `마지막 측정 <b>${esc(data.measuredAt)}</b> · 광고 제외 진성 순위` : '광고 제외 <b>진성 순위</b> · 측정 전'}</span>
+        <span class="rank__legend"><span class="delta-up">▲상승</span><span class="delta-down">▼하락</span><span class="delta-same">-측정 전</span></span>
       </div>
-      <div class="rank-cols">
-        ${rankGroup('대표 메인 키워드', data.main, plat, store, true)}
-        ${rankGroup('서브 키워드', data.sub, plat, store, false)}
-      </div>`;
+      ${total
+        ? `<div class="rank-cols">
+            ${rankGroup('대표 메인 키워드', data.main, plat, store, true)}
+            ${rankGroup('서브 키워드', data.sub, plat, store, false)}
+          </div>
+          <p class="rank__foot">10위 안에 <b>${top}개</b> · 총 ${total}개 키워드 · 키워드를 누르면 이번 달 추이를 봅니다.</p>`
+        : `<div class="rank-empty">
+            <span class="rank-empty__ico" aria-hidden="true">📊</span>
+            <h4>${RP.PLATFORM[plat].short} 순위 집계 대기</h4>
+            <p>${esc(data.note || '아직 수집된 순위가 없습니다. 첫 측정이 끝나면 이곳에 표시됩니다.')}</p>
+            <p class="mute">측정되지 않은 항목은 숫자를 만들지 않고 ‘측정 대기’로 표시합니다.</p>
+          </div>`}
+    `;
   }
 
   function rankGroup(title, items, plat, store, isMain) {
+    if (!items.length) return '';
     return `
       <div class="rank-group ${isMain ? '' : 'rank-group--sub'}">
         <div class="rank-group__hd"><span class="dot"></span><h4>${title} (${items.length})</h4></div>
         <div class="rank-grid">
-          ${items.map((it) => `
-            <button class="kw ${it.rank <= 10 ? 'is-top' : ''}" type="button" data-act="keyword" data-kw="${esc(it.kw)}" data-plat="${plat}" title="${esc(it.kw)} ${it.rank}위 · 이번 달 추이 보기">
+          ${items.map((it) => {
+            const has = typeof it.rank === 'number';
+            const outText = has ? '' : (it.out || '측정 대기');
+            const outShort = outText.replace(/\s*\(.*\)$/, '');
+            return `
+            <button class="kw ${has && it.rank <= 10 ? 'is-top' : has ? '' : 'kw--out'}" type="button" data-act="keyword" data-kw="${esc(it.kw)}" data-plat="${plat}" title="${esc(it.kw)} ${esc(has ? it.rank + '위' : outText)} · 추이 보기">
               <span class="kw__name">${esc(it.kw)}</span>
-              <span class="kw__rank">${it.rank}<sup>위</sup></span>
+              <span class="kw__rank ${has ? '' : 'kw__rank--out'}">${has ? it.rank + '<sup>위</sup>' : esc(outShort)}</span>
               <span class="kw__delta ${it.delta > 0 ? 'delta-up' : it.delta < 0 ? 'delta-down' : 'delta-same'}">${it.delta > 0 ? '▲' + it.delta : it.delta < 0 ? '▼' + Math.abs(it.delta) : '-'}</span>
-            </button>`).join('')}
+            </button>`;
+          }).join('')}
         </div>
       </div>`;
   }
 
   function openTrend(store, plat, kw) {
-    const data = RP.ranksFor(store, plat);
-    const item = data.main.concat(data.sub).find((x) => x.kw === kw) || { kw, rank: 10, delta: 0 };
-    const pts = RP.trendFor(store, plat, item);
+    const data = ranksOf(store, plat);
+    const item = data.main.concat(data.sub).find((x) => x.kw === kw) || { kw, rank: null, out: '' };
+    const pts = trendSeries(store, plat, kw, item, data);
     const ranks = pts.map((p) => p.rank);
-    const best = Math.min.apply(null, ranks);
-    const avg = (ranks.reduce((a, b) => a + b, 0) / ranks.length).toFixed(1);
+    const best = ranks.length ? Math.min.apply(null, ranks) : null;
+    const avg = ranks.length ? (ranks.reduce((a, b) => a + b, 0) / ranks.length).toFixed(1) : null;
+    const canGraph = ranks.length >= 2;
     const W = 340, H = 170, L = 30, R = 10, T = 14, B = 26;
-    const maxR = Math.max.apply(null, ranks) + 1;
-    const minR = Math.max(1, best - 1);
-    const X = (i) => L + (W - L - R) * (pts.length === 1 ? 0.5 : i / (pts.length - 1));
-    const Y = (r) => T + (H - T - B) * ((r - minR) / (maxR - minR || 1));
-    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.rank).toFixed(1)}`).join(' ');
-    const area = `${line} L${X(pts.length - 1).toFixed(1)} ${H - B} L${X(0).toFixed(1)} ${H - B} Z`;
-    const mid = Math.floor(pts.length / 2);
-    const yTicks = [minR, Math.round((minR + maxR) / 2), maxR];
+    let graph = '';
 
-    openModal(`
-      <div class="sheet">
-        <div class="sheet__hd">
-          <div>
-            <span class="kicker">${RP.PLATFORM[plat].label} · ${dateKo(todayStr())} 기준</span>
-            <h3>‘${esc(kw)}’ 순위 추이</h3>
-          </div>
-          <button class="sheet__x" type="button" data-act="close" aria-label="닫기">✕</button>
-        </div>
-        <div class="sheet__body">
-          <dl class="kwstat">
-            <div><dt>현재 순위</dt><dd style="color:var(--wine)">${item.rank}위</dd></div>
-            <div><dt>최고 순위</dt><dd>${best}위</dd></div>
-            <div><dt>평균 순위</dt><dd>${avg}위</dd></div>
-          </dl>
+    if (canGraph) {
+      const maxR = Math.max.apply(null, ranks) + 1;
+      const minR = Math.max(1, best - 1);
+      const X = (i) => L + (W - L - R) * (pts.length === 1 ? 0.5 : i / (pts.length - 1));
+      const Y = (r) => T + (H - T - B) * ((r - minR) / (maxR - minR || 1));
+      const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.rank).toFixed(1)}`).join(' ');
+      const area = `${line} L${X(pts.length - 1).toFixed(1)} ${H - B} L${X(0).toFixed(1)} ${H - B} Z`;
+      const mid = Math.floor(pts.length / 2);
+      const yTicks = [minR, Math.round((minR + maxR) / 2), maxR];
+      graph = `
           <div class="trend">
             <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(kw)} 일별 순위 추이 그래프">
               <defs>
@@ -696,24 +918,88 @@
               ${yTicks.map((r) => `<g><line x1="${L}" y1="${Y(r)}" x2="${W - R}" y2="${Y(r)}" stroke="#EDE7D8" stroke-width="1" stroke-dasharray="3 3"/><text x="${L - 5}" y="${Y(r) + 3}" text-anchor="end" font-size="8" fill="#A9A493">${r}</text></g>`).join('')}
               <path d="${area}" fill="url(#gTrend)" />
               <path d="${line}" fill="none" stroke="#C9A449" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
-              ${pts.map((p, i) => `<g><circle cx="${X(i).toFixed(1)}" cy="${Y(p.rank).toFixed(1)}" r="${i === pts.length - 1 ? 4.2 : 2.6}" fill="${i === pts.length - 1 ? '#6B1D2F' : '#123124'}" stroke="#fff" stroke-width="1.4"><title>${p.d}일 · ${p.rank}위</title></circle>${i === pts.length - 1 ? `<text x="${X(i).toFixed(1)}" y="${(Y(p.rank) - 8).toFixed(1)}" text-anchor="end" font-size="9" font-weight="700" fill="#6B1D2F">${p.rank}위</text>` : ''}</g>`).join('')}
-              <text x="${L}" y="${H - 8}" font-size="8" fill="#A9A493">${pts[0].d}일</text>
-              <text x="${X(mid).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8" fill="#A9A493">${pts[mid].d}일</text>
-              <text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="8" fill="#A9A493">${pts[pts.length - 1].d}일</text>
+              ${pts.map((p, i) => `<g><circle cx="${X(i).toFixed(1)}" cy="${Y(p.rank).toFixed(1)}" r="${i === pts.length - 1 ? 4.2 : 2.6}" fill="${i === pts.length - 1 ? '#6B1D2F' : '#123124'}" stroke="#fff" stroke-width="1.4"><title>${esc(p.d)} · ${p.rank}위</title></circle>${i === pts.length - 1 ? `<text x="${X(i).toFixed(1)}" y="${(Y(p.rank) - 8).toFixed(1)}" text-anchor="end" font-size="9" font-weight="700" fill="#6B1D2F">${p.rank}위</text>` : ''}</g>`).join('')}
+              <text x="${L}" y="${H - 8}" font-size="8" fill="#A9A493">${esc(pts[0].d.slice(5))}</text>
+              <text x="${X(mid).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8" fill="#A9A493">${esc(pts[mid].d.slice(5))}</text>
+              <text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="8" fill="#A9A493">${esc(pts[pts.length - 1].d.slice(5))}</text>
             </svg>
             <div class="trend__foot">
-              <span class="trend__now">현재 ${item.rank}위 (${item.delta > 0 ? '▲' + item.delta : item.delta < 0 ? '▼' + Math.abs(item.delta) : '전날과 동일'})</span>
-              <span>· ${new Date().getMonth() + 1}월 1일~${new Date().getDate()}일</span>
+              <span class="trend__now">현재 ${item.rank ? item.rank + '위' : esc(item.out || '측정 대기')}</span>
+              <span>· ${esc(pts[0].d)} ~ ${esc(pts[pts.length - 1].d)}</span>
               <span>· 유료 광고 제외 진성 순위</span>
             </div>
+          </div>`;
+    } else {
+      graph = `
+          <div class="trend trend--empty">
+            <div class="trend-empty__now">
+              <b>${item.rank ? item.rank + '위' : esc(item.out || '측정 대기')}</b>
+              <span>${data.measuredAt ? esc(data.measuredAt) + ' 측정' : '측정 이력 없음'}</span>
+            </div>
+            <p>${item.rank
+              ? '추이 그래프는 측정이 2회 이상 쌓이면 표시됩니다. 지금은 첫 측정값만 있습니다.'
+              : '이 키워드는 아직 순위권에 진입하지 않았습니다. 측정되지 않은 값은 숫자로 만들지 않고 그대로 표기합니다.'}</p>
+          </div>`;
+    }
+
+    openModal(`
+      <div class="sheet">
+        <div class="sheet__hd">
+          <div>
+            <span class="kicker">${RP.PLATFORM[plat].label} · ${data.measuredAt ? esc(data.measuredAt) + ' 측정' : '측정 대기'}</span>
+            <h3>‘${esc(kw)}’ 순위 추이</h3>
           </div>
-          <p style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6">그래프는 매일 24시에 자동 갱신됩니다. 장마키 자동화 AI가 같은 시간대·같은 지역 기준으로 측정해 전날 대비 변동을 계산합니다.</p>
+          <button class="sheet__x" type="button" data-act="close" aria-label="닫기">✕</button>
+        </div>
+        <div class="sheet__body">
+          <dl class="kwstat">
+            <div><dt>현재 순위</dt><dd style="color:var(--wine)">${item.rank ? item.rank + '위' : esc(item.out || '측정 대기')}</dd></div>
+            <div><dt>최고 순위</dt><dd>${best ? best + '위' : '—'}</dd></div>
+            <div><dt>평균 순위</dt><dd>${avg ? avg + '위' : '—'}</dd></div>
+          </dl>
+          ${graph}
+          <p style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6">순위는 같은 시간대·같은 지역 기준으로 측정해 Google Sheets [키워드_순위] 탭에 기록합니다. 측정되지 않은 날은 값을 채우지 않습니다.</p>
         </div>
         <div class="sheet__foot">
           <button class="btn btn--ghost" type="button" data-act="close">닫기</button>
           <button class="btn btn--wine" type="button" data-act="open-mall">순위 개선 문의</button>
         </div>
       </div>`);
+  }
+
+  /* ---------- 일일 매출 ---------- */
+  function salesOf(store) {
+    return ((S.sales || {})[store.id]) || {};
+  }
+  function monthSalesTotal(store, key) {
+    const m = salesOf(store);
+    let sum = 0, days = 0;
+    Object.keys(m).forEach((d) => { if (d.slice(0, 7) === key) { sum += Number(m[d]) || 0; days++; } });
+    return { sum, days };
+  }
+  function shortMoney(n) {
+    n = Number(n) || 0;
+    if (!n) return '';
+    if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '억';
+    if (n >= 10000) return Math.round(n / 10000).toLocaleString('ko-KR') + '만';
+    return money(n) + '원';
+  }
+  function setSale(store, date, amount) {
+    S.sales = S.sales || {};
+    S.sales[store.id] = S.sales[store.id] || {};
+    if (amount == null || amount === '') delete S.sales[store.id][date];
+    else S.sales[store.id][date] = Math.max(0, Math.round(Number(amount) || 0));
+    save();
+    dbSaveSale(store.id, date, amount == null ? '' : Math.round(Number(amount) || 0));
+  }
+
+  function dbSaveSale(storeId, date, amount) {
+    if (!dbOn()) return Promise.resolve(false);
+    return gasCall('saveSale', {
+      email: S.session ? S.session.email : '',
+      storeId, date, amount,
+    }).then(() => { S.sync.lastAt = nowStamp(); save(); syncChips(); return true; })
+      .catch(() => { toast('매출은 이 기기에 저장했습니다. 시트 반영은 연결 후 다시 시도됩니다.', 'wine'); return false; });
   }
 
   /* ---------- 달력 ---------- */
@@ -748,31 +1034,40 @@
       const ds = key + '-' + pad2(d);
       const isToday = isThisMonth && today.getDate() === d;
       const cnt = byDay[d] ? byDay[d].length : 0;
+      const amt = SALES_UI ? (Number(sales[ds]) || 0) : 0;
       cells.push(`
-        <button class="cal__cell ${isToday ? 'cal__cell--today' : ''} ${cnt ? 'cal__cell--has' : ''}" type="button"
-          ${cnt ? `data-act="day" data-date="${ds}"` : 'data-act="day-empty"'} aria-label="${m}월 ${d}일${cnt ? ' 방문 ' + cnt + '팀' : ''}">
+        <button class="cal__cell ${isToday ? 'cal__cell--today' : ''} ${cnt ? 'cal__cell--has' : ''} ${amt ? 'cal__cell--money' : ''}" type="button"
+          data-act="day" data-date="${ds}" aria-label="${m}월 ${d}일${cnt ? ' 방문 ' + cnt + '팀' : ''}${amt ? ' 매출 ' + money(amt) + '원' : ''}">
           <span class="cal__day">${d}</span>
+          ${amt ? `<span class="cal__money">${shortMoney(amt)}</span>` : ''}
           ${cnt ? `<span class="cal__cnt">${cnt}</span>` : ''}
         </button>`);
     }
     const tail = (7 - ((first.getDay() + daysInMonth) % 7)) % 7;
     for (let i = 0; i < tail; i++) cells.push('<div class="cal__cell cal__cell--blank"></div>');
 
-    const avg = visits.length ? (visits.reduce((a, v) => a + (v.rating || 0), 0) / visits.filter((v) => v.rating).length || 0) : 0;
+    const rated = visits.filter((v) => v.rating);
+    const avg = rated.length ? rated.reduce((a, v) => a + v.rating, 0) / rated.length : null;
     const pending = S.exps.filter((e) => (!e.storeId || e.storeId === store.id) && e.phase === 'scheduled' && e.visit.slice(0, 7) === key).length;
     const people = visits.reduce((a, v) => a + (parseInt(String(v.party), 10) || 2), 0);
+    const sales = salesOf(store);
+    const total = monthSalesTotal(store, key);
 
     const comment = visits.length
-      ? `이번 달 <b>${visits.length}팀·${people}명</b>이 방문했고, 평균 별점 <b>${avg.toFixed(1)} / 10</b>입니다.
-         장어 신선도와 하이볼 서비스는 호평이 많았으나, 피크타임 숯불 리필 지연과 입구 좌석 외풍 개선이 필요하다고 접수되었습니다${pending ? ` · 방문 예정 ${pending}건` : ''}.`
+      ? `이번 달 <b>${visits.length}팀·${people}명</b>이 방문했고, 평균 별점 <b>${avg ? avg.toFixed(1) : '-'} / 10</b>입니다.${pending ? ` · 방문 예정 ${pending}건` : ''}`
       : `이번 달에는 아직 체험 완료 기록이 없습니다. 방문 확정된 체험단이 방문을 마치면 이 달력에 자동으로 집계됩니다.`;
 
     $('#calendarCard').innerHTML = `
       <div class="cal__hd">
         <button class="cal__nav" type="button" data-act="cal-prev" aria-label="이전 달">◀</button>
-        <div class="cal__ttl"><strong>${y}년 ${m}월</strong><span>월간 방문 · 체험 완료</span></div>
+        <div class="cal__ttl"><strong>${y}년 ${m}월</strong><span>월간 방문 · 매출</span></div>
         <button class="cal__nav" type="button" data-act="cal-next" aria-label="다음 달">▶</button>
-        <button class="cal__search" type="button" data-act="search-open">🔍 <span class="cal__search-txt">기간 · 방문자 검색</span></button>
+        <button class="cal__search" type="button" data-act="search-open">🔍 <span class="cal__search-txt">검색</span></button>
+      </div>
+      <div class="cal__acts">
+        ${SALES_UI ? `<button class="btn btn--sm btn--gold" type="button" data-act="sale-today">💰 오늘 매출 입력</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-act="sales-analysis">📊 매출·순위 분석</button>
+        <span class="cal__total">${m}월 누적 <b>${total.sum ? manwon(total.sum) : '입력 전'}</b>${total.days ? ` <em>${total.days}일 입력</em>` : ''}</span>` : ''}
       </div>
       <div class="cal__body">
         <div class="cal__main">
@@ -782,8 +1077,8 @@
         <aside class="cal__side">
           <div class="aiq">
             <div class="aiq__hd">
-              <strong>✦ ${m}월 체험단 종합 총평 <span class="mute" style="font-size:10px">(장마키 AI 월말 취합)</span></strong>
-              <span class="aiq__score">평균 ★ ${visits.length ? avg.toFixed(1) : '-'} / 10</span>
+              <strong>✦ ${m}월 체험단 종합 총평</strong>
+              <span class="aiq__score">평균 ★ ${avg ? avg.toFixed(1) : '-'} / 10</span>
             </div>
             <div class="aiq__stats">
               <div><span>방문 팀</span><b>${visits.length}</b></div>
@@ -792,7 +1087,7 @@
             </div>
             <p class="aiq__body">${comment}</p>
           </div>
-          <p class="cal__note">날짜를 누르면 그날 방문한 체험단의 계정·후기 URL을 바로 확인할 수 있습니다. 체험 완료자만 집계됩니다.</p>
+          <p class="cal__note">날짜를 누르면 그날 방문 체험단과 <b>일일 매출을 입력</b>할 수 있습니다. 매출은 시트 ‘일일매출’ 탭과 동기화됩니다.</p>
         </aside>
       </div>`;
   }
@@ -801,20 +1096,198 @@
     const store = currentStore();
     const list = visitsOf(store, { from: date, to: date });
     const people = list.reduce((a, v) => a + (parseInt(String(v.party), 10) || 2), 0);
+    const amt = salesOf(store)[date] || '';
     openModal(`
       <div class="sheet">
         <div class="sheet__hd">
           <div>
-            <span class="kicker">${esc(store.name)} · ${list.length}팀 · ${people}명 방문</span>
-            <h3>📅 ${dateKo(date)} 방문 체험단</h3>
+            <span class="kicker">${esc(store.shortName || store.name)} · ${list.length}팀 · ${people}명 방문</span>
+            <h3>📅 ${dateKo(date)}</h3>
           </div>
           <button class="sheet__x" type="button" data-act="close" aria-label="닫기">✕</button>
         </div>
         <div class="sheet__body">
+          ${SALES_UI ? `<div class="salebox">
+            <div class="salebox__hd"><b>💰 이날 매출</b><span>원 단위 입력 · 시트 ‘일일매출’ 탭과 동기화</span></div>
+            <div class="salebox__row">
+              <input type="number" id="saleInput" inputmode="numeric" min="0" step="1000" placeholder="예: 1850000" value="${amt || ''}" />
+              <span class="salebox__unit">원</span>
+            </div>
+            <div class="salebox__chips">
+              ${[100000, 300000, 500000, 1000000].map((v) => `<button class="qchip" type="button" data-act="sale-chip" data-amount="${v}">${shortMoney(v)}</button>`).join('')}
+              <button class="qchip" type="button" data-act="sale-clear">기록 삭제</button>
+            </div>
+            <p class="salebox__preview" id="salePreview">${amt ? manwon(amt) + '원 저장됨' : '아직 입력된 매출이 없습니다.'}</p>
+          </div>` : ''}
           ${list.length ? list.map((v) => visitCard(v)).join('') : '<p class="exp-empty">이 날짜에는 방문 완료 기록이 없습니다.</p>'}
-          <p style="font-size:10.5px;color:var(--muted);text-align:center;margin-top:10px">체험 완료자만 집계됩니다 · 후기 URL은 장마키 AI가 자동 수집합니다.</p>
+          <p style="font-size:10.5px;color:var(--muted);text-align:center;margin-top:10px">체험 완료자만 집계됩니다.</p>
+        </div>
+        <div class="sheet__foot">
+          <button class="btn btn--ghost" type="button" data-act="close">닫기</button>
+          ${SALES_UI ? `<button class="btn btn--wine" type="button" data-act="sale-save" data-date="${date}">매출 저장</button>` : ''}
         </div>
       </div>`);
+    const inp = $('#saleInput');
+    if (inp) {
+      inp.addEventListener('input', () => {
+        const v = Number(inp.value) || 0;
+        const prev = $('#salePreview');
+        if (prev) prev.textContent = v ? manwon(v) + '원' : '아직 입력된 매출이 없습니다.';
+      });
+      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 120);
+    }
+  }
+
+  function saveSaleFromModal(date) {
+    const store = currentStore();
+    const raw = $('#saleInput') ? $('#saleInput').value : '';
+    setSale(store, date, raw === '' ? null : Number(raw));
+    closeModal();
+    renderCalendar();
+    toast(raw ? `${date} 매출 ${manwon(Number(raw))}원을 저장했습니다.` : `${date} 매출 기록을 지웠습니다.`);
+  }
+
+  /* ---------- 매출 · 순위 분석 ---------- */
+  function mktgOf(store) {
+    return { start: store.mktgStart || store.contractDate || '', before: Number(store.beforeAvg) || 0 };
+  }
+
+  function openSalesAnalysis() {
+    const store = currentStore();
+    const sales = salesOf(store);
+    const allDates = Object.keys(sales).sort();
+    const mk = mktgOf(store);
+    const afterDates = allDates.filter((d) => !mk.start || d >= mk.start);
+    const afterSum = afterDates.reduce((a, d) => a + (Number(sales[d]) || 0), 0);
+    const afterAvg = afterDates.length ? Math.round(afterSum / afterDates.length) : 0;
+    const growth = mk.before && afterAvg ? ((afterAvg / mk.before - 1) * 100) : null;
+
+    const place = ranksOf(store, 'place');
+    const numeric = place.main.concat(place.sub).filter((k) => typeof k.rank === 'number');
+    const sel = (S.ui.anaKw && numeric.some((k) => k.kw === S.ui.anaKw)) ? S.ui.anaKw : (numeric[0] ? numeric[0].kw : '');
+    const selItem = numeric.find((k) => k.kw === sel) || {};
+    const series = sel ? trendSeries(store, 'place', sel, selItem, place) : [];
+    const rankByDate = {};
+    series.forEach((p) => { rankByDate[p.d] = p.rank; });
+
+    const chartDates = Array.from(new Set(allDates.concat(series.map((p) => p.d)))).sort();
+    let chart = '';
+    if (chartDates.length >= 2 && allDates.length >= 2) {
+      const W = 340, H = 190, L = 34, R = 34, T = 16, B = 30;
+      const maxSale = Math.max.apply(null, chartDates.map((d) => Number(sales[d]) || 0)) || 1;
+      const ranks = chartDates.map((d) => rankByDate[d]).filter((r) => typeof r === 'number');
+      const maxRank = ranks.length ? Math.max.apply(null, ranks) : 1;
+      const bw = (W - L - R) / chartDates.length;
+      const X = (i) => L + bw * i + bw / 2;
+      const Ys = (v) => H - B - (H - T - B) * (v / maxSale);
+      const Yr = (r) => T + (H - T - B) * ((r - 1) / Math.max(1, maxRank - 1));
+      const pts = chartDates.map((d, i) => (typeof rankByDate[d] === 'number' ? `${X(i).toFixed(1)},${Yr(rankByDate[d]).toFixed(1)}` : null)).filter(Boolean);
+      chart = `
+        <div class="anachart">
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="매출 막대와 순위 선 비교 그래프">
+            ${chartDates.map((d, i) => {
+              const v = Number(sales[d]) || 0;
+              return v ? `<rect x="${(X(i) - bw * 0.31).toFixed(1)}" y="${Ys(v).toFixed(1)}" width="${(bw * 0.62).toFixed(1)}" height="${(H - B - Ys(v)).toFixed(1)}" rx="3" fill="#C9A449" opacity=".85"><title>${esc(d)} · ${money(v)}원</title></rect>` : '';
+            }).join('')}
+            ${pts.length >= 2 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#123124" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+            ${chartDates.map((d, i) => (typeof rankByDate[d] === 'number' ? `<circle cx="${X(i).toFixed(1)}" cy="${Yr(rankByDate[d]).toFixed(1)}" r="3" fill="#123124" stroke="#fff" stroke-width="1.2"><title>${esc(d)} · ${rankByDate[d]}위</title></circle>` : '')).join('')}
+            <text x="${L - 4}" y="${T + 4}" text-anchor="end" font-size="8" fill="#A9A493">매출</text>
+            <text x="${W - R + 4}" y="${T + 4}" text-anchor="start" font-size="8" fill="#8A7C55">순위</text>
+            <text x="${L}" y="${H - 10}" font-size="8" fill="#A9A493">${esc(chartDates[0].slice(5))}</text>
+            <text x="${W - R}" y="${H - 10}" text-anchor="end" font-size="8" fill="#A9A493">${esc(chartDates[chartDates.length - 1].slice(5))}</text>
+          </svg>
+          <div class="anachart__legend"><span><i class="lg lg--bar"></i>일 매출</span><span><i class="lg lg--line"></i>‘${esc(sel || '대표 키워드')}’ 순위(위로 갈수록 상위)</span></div>
+        </div>`;
+    } else {
+      chart = `<div class="ana-empty">📈 매출 데이터 입력 대기 중<br /><span>달력에서 날짜를 눌러 일일 매출을 2일 이상 입력하면 순위와 매출을 나란히 비교하는 그래프가 그려집니다.</span></div>`;
+    }
+
+    const rows = chartDates.slice(-14).reverse().map((d, i) => {
+      const v = Number(sales[d]) || 0;
+      const prevDate = chartDates[chartDates.indexOf(d) - 1];
+      const prev = prevDate ? Number(sales[prevDate]) || 0 : 0;
+      const diff = prev && v ? v - prev : null;
+      return `<tr><td>${esc(d.slice(5))}</td><td>${v ? money(v) : '—'}</td><td>${typeof rankByDate[d] === 'number' ? rankByDate[d] + '위' : '—'}</td><td class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff == null ? '—' : (diff > 0 ? '+' : '') + money(diff)}</td></tr>`;
+    }).join('');
+
+    openModal(`
+      <div class="sheet sheet--wide">
+        <div class="sheet__hd">
+          <div><span class="kicker">${esc(store.shortName || store.name)} · 입력 ${allDates.length}일</span><h3>📊 매출 · 순위 분석</h3></div>
+          <button class="sheet__x" type="button" data-act="close" aria-label="닫기">✕</button>
+        </div>
+        <div class="sheet__body">
+          <div class="ana-cards">
+            <div class="ana-card">
+              <span class="ana-card__k">마케팅 시작 전 일평균</span>
+              <b class="ana-card__v">${mk.before ? manwon(mk.before) + '원' : '미입력'}</b>
+              <span class="ana-card__s">${mk.start ? esc(mk.start) + ' 시작' : '시작일 미지정'}</span>
+            </div>
+            <div class="ana-card ana-card--key">
+              <span class="ana-card__k">시작 후 일평균</span>
+              <b class="ana-card__v">${afterAvg ? manwon(afterAvg) + '원' : '대기'}</b>
+              <span class="ana-card__s">${afterDates.length}일 입력 기준</span>
+            </div>
+            <div class="ana-card">
+              <span class="ana-card__k">기간 총 매출</span>
+              <b class="ana-card__v">${afterSum ? manwon(afterSum) + '원' : '대기'}</b>
+              <span class="ana-card__s">${esc(mk.start || '전체')} ~ 오늘</span>
+            </div>
+            <div class="ana-card ${growth != null && growth >= 0 ? 'ana-card--up' : growth != null ? 'ana-card--down' : ''}">
+              <span class="ana-card__k">증감률</span>
+              <b class="ana-card__v">${growth == null ? '—' : (growth > 0 ? '+' : '') + growth.toFixed(1) + '%'}</b>
+              <span class="ana-card__s">${growth == null ? '시작 전 일평균 입력 필요' : '일평균 기준'}</span>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px">
+            <label>분석 기준 입력 — 마케팅 시작일 · 시작 전 일평균 매출</label>
+            <div class="ana-form">
+              <input type="date" id="anaStart" value="${esc((mk.start || '').slice(0, 10))}" />
+              <input type="number" id="anaBefore" inputmode="numeric" step="10000" placeholder="시작 전 일평균(원)" value="${mk.before || ''}" />
+              <button class="btn btn--sm btn--wine" type="button" data-act="ana-save">저장</button>
+            </div>
+          </div>
+
+          <div class="ana-block">
+            <div class="ana-block__hd"><b>① 마케팅 전후 매출 변화</b><span>입력값 기준 자동 계산</span></div>
+            <p class="ana-note">${growth == null
+              ? '시작 전 일평균 매출을 입력하면 증감률이 계산됩니다.'
+              : `마케팅 시작 후 일평균이 <b>${growth >= 0 ? '+' : ''}${growth.toFixed(1)}%</b> ${growth >= 0 ? '증가' : '감소'}했습니다. (${manwon(mk.before)}원 → ${manwon(afterAvg)}원)`}</p>
+          </div>
+
+          <div class="ana-block">
+            <div class="ana-block__hd"><b>② 순위 ↔ 매출 비교</b><span>${sel ? '‘' + esc(sel) + '’ 기준' : '측정 키워드 없음'}</span></div>
+            ${chart}
+          </div>
+
+          <div class="ana-block">
+            <div class="ana-block__hd"><b>③ 일별 비교표</b><span>최근 14일</span></div>
+            ${rows
+              ? `<div class="ana-table-wrap"><table class="ana-table"><thead><tr><th>날짜</th><th>매출(원)</th><th>순위</th><th>전일 대비</th></tr></thead><tbody>${rows}</tbody></table></div>`
+              : `<p class="ana-note">매출 데이터 입력 대기 중입니다. 달력에서 날짜별 매출을 입력하면 표가 채워집니다.</p>`}
+          </div>
+          <p class="ana-foot">순위는 유료 광고를 제외한 진성 순위이며, 매출은 매장에서 입력한 값입니다. 표본이 적을 때는 참고용으로만 활용해 주세요.</p>
+        </div>
+        <div class="sheet__foot">
+          <button class="btn btn--ghost" type="button" data-act="close">닫기</button>
+          <button class="btn btn--wine" type="button" data-act="sale-today">💰 오늘 매출 입력</button>
+        </div>
+      </div>`);
+  }
+
+  function saveAnalysisMeta() {
+    const store = currentStore();
+    store.mktgStart = $('#anaStart').value || '';
+    store.beforeAvg = Number($('#anaBefore').value) || 0;
+    save();
+    if (dbOn()) {
+      gasCall('saveStoreMeta', { email: S.session ? S.session.email : '', storeId: store.id, mktgStart: store.mktgStart, beforeAvg: store.beforeAvg })
+        .catch(() => {});
+    }
+    closeModal();
+    openSalesAnalysis();
+    toast('분석 기준을 저장했습니다.');
   }
 
   function visitCard(v) {
@@ -844,16 +1317,18 @@
     const store = currentStore();
     const key = monthKey(new Date());
     const mine = S.exps.filter((e) => (!e.storeId || e.storeId === store.id));
-    const dm = (store.dmBase || 0) + mine.filter((e) => e.dm && e.dm.slice(0, 7) === key).length;
+    const dm = mine.filter((e) => e.dm && e.dm.slice(0, 7) === key).length;
     const scheduled = mine.filter((e) => e.phase === 'scheduled').length;
     const visits = visitsOf(store, { from: key + '-01', to: key + '-31' });
     const reviews = visits.filter((v) => v.review && v.review.slice(0, 7) === key).length;
+    const none = mine.length === 0 && visits.length === 0;
+    const v = (n) => (none ? '<span class="kpi__wait">집계 대기</span>' : n);
 
     $('#kpiRow').innerHTML = `
-      <div class="kpi__box"><span class="kpi__label">총 DM 발송</span><span class="kpi__value">${dm}</span></div>
-      <div class="kpi__box"><span class="kpi__label">방문 확정</span><span class="kpi__value">${scheduled}</span></div>
-      <div class="kpi__box kpi__box--key"><span class="kpi__label">실제 방문</span><span class="kpi__value">${visits.length}</span></div>
-      <div class="kpi__box kpi__box--wine"><span class="kpi__label">후기 완료</span><span class="kpi__value">${reviews}</span></div>`;
+      <div class="kpi__box"><span class="kpi__label">총 DM 발송</span><span class="kpi__value">${v(dm)}</span></div>
+      <div class="kpi__box"><span class="kpi__label">방문 확정</span><span class="kpi__value">${v(scheduled)}</span></div>
+      <div class="kpi__box kpi__box--key"><span class="kpi__label">실제 방문</span><span class="kpi__value">${v(visits.length)}</span></div>
+      <div class="kpi__box kpi__box--wine"><span class="kpi__label">후기 완료</span><span class="kpi__value">${v(reviews)}</span></div>`;
   }
 
   /* ---------- 체험단 리스트 ---------- */
@@ -861,6 +1336,8 @@
     const mine = S.exps.filter((e) => (!e.storeId || e.storeId === store.id));
     const active = mine.filter((e) => e.phase === 'scheduled');
     const done = mine.filter((e) => e.phase === 'completed').sort((a, b) => (a.visit < b.visit ? 1 : -1));
+    const waiting = mine.filter((e) => e.phase === 'dm' || e.phase === 'reply');
+    const sentDm = mine.filter((e) => e.dm);
     const open = S.ui.completedOpen !== false;
 
     $('#expSection').innerHTML = `
@@ -869,9 +1346,10 @@
         <span class="cnt">방문 확정 ${active.length} · 완료 ${done.length}</span>
         <button class="linkbtn" type="button" data-act="search-open">기간 검색 ›</button>
       </div>
+      ${sentDm.length ? `<p class="exp-note">📨 DM·초대 발송 <b>${sentDm.length}명</b> · 답장 대기 <b>${waiting.length}명</b> — 방문이 확정되면 아래 리스트에 표시됩니다.</p>` : ''}
       ${active.length
         ? `<div class="exp-grid">${active.map(expCard).join('')}</div>`
-        : '<p class="exp-empty">현재 방문 확정된 체험단이 없습니다. DM 발송 후 답장을 받으면 이곳에 자동으로 표시됩니다.</p>'}
+        : '<p class="exp-empty">방문 확정된 체험단이 없습니다. DM 답장과 방문일이 확정되면 이곳에 자동으로 표시됩니다.</p>'}
       <button class="exp-done-toggle" type="button" data-act="toggle-done" aria-expanded="${open}">
         <span class="arw">▼</span> 완료된 체험단 (회색 음영 · 최하단 정렬) · ${done.length}건
       </button>
@@ -892,6 +1370,7 @@
     const rating = e.rating
       ? `<span class="rating">★ <b>${e.rating}</b> / 10</span>`
       : `<span class="rating rating--pending">★ 평가 대기</span>`;
+    const who = e.nick ? `${esc(e.nick)}${e.name ? ' · ' + esc(e.name) : ''}` : (e.name ? esc(e.name) : '—');
 
     return `
       <article class="exp-card ${done ? 'exp-card--done' : ''}" data-exp="${e.id}">
@@ -906,39 +1385,38 @@
         </div>
         <div class="exp-card__analysis" id="ana-${e.id}" hidden></div>
         <div class="exp-card__info">
-          <dl class="exp-info"><dt>이름</dt><dd>${esc(e.name)}</dd></dl>
-          <dl class="exp-info"><dt>인원</dt><dd>${esc(e.party)}</dd></dl>
-          <dl class="exp-info"><dt>핸드폰 번호</dt><dd>${esc(e.phone)}</dd></dl>
-          <dl class="exp-info exp-info--provide"><dt>제공 내역</dt><dd>${esc(e.provide)}</dd></dl>
+          <dl class="exp-info"><dt>이름</dt><dd>${who}</dd></dl>
+          <dl class="exp-info"><dt>인원</dt><dd>${e.party ? esc(e.party) : '—'}</dd></dl>
+          <dl class="exp-info"><dt>핸드폰 번호</dt><dd>${e.phone ? esc(e.phone) : '—'}</dd></dl>
+          <dl class="exp-info exp-info--provide"><dt>제공 내역</dt><dd>${e.provide ? esc(e.provide) : '조율 중'}</dd></dl>
         </div>
         <div class="exp-card__foot">
           ${e.url
             ? `<a class="exp-url is-link" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a>`
-            : `<span class="exp-url">${done ? '발행 URL 없음' : '장마키 AI 자동 수집 등록'}</span>`}
+            : `<span class="exp-url">${done ? '발행 URL 없음' : '후기 URL 등록 대기'}</span>`}
           ${rating}
-          <button class="btn btn--sm ${done ? 'btn--wine' : 'btn--ghost'}" type="button" data-act="feedback" data-id="${e.id}">후기 확인</button>
+          <button class="btn btn--sm ${done ? 'btn--wine' : 'btn--ghost'}" type="button" data-act="feedback" data-id="${e.id}">상세 보기</button>
         </div>
       </article>`;
   }
 
   function analysisHTML(e) {
-    const real = e.real || 80;
-    const followers = e.followers || '—';
-    const views = e.views || '—';
-    const posts = e.posts || 6;
+    const real = typeof e.real === 'number' ? e.real : null;
+    const hasData = real != null;
     return `
       <div class="analysis">
         <div class="analysis__hd">✦ 장마키 AI 계정 분석 · ${esc(e.account)}</div>
+        ${hasData ? `
         <div class="analysis__grid">
-          <dl class="analysis__cell"><dt>팔로워</dt><dd>${followers}</dd></dl>
-          <dl class="analysis__cell"><dt>평균 조회</dt><dd>${views}</dd></dl>
+          <dl class="analysis__cell"><dt>팔로워</dt><dd>${esc(e.followers || '—')}</dd></dl>
+          <dl class="analysis__cell"><dt>평균 조회</dt><dd>${esc(e.views || '—')}</dd></dl>
           <dl class="analysis__cell"><dt>진성 비율</dt><dd>${real}%</dd></dl>
-          <dl class="analysis__cell"><dt>최근 30일</dt><dd>${posts}건</dd></dl>
+          <dl class="analysis__cell"><dt>최근 30일</dt><dd>${e.posts ? e.posts + '건' : '—'}</dd></dl>
         </div>
         <div class="analysis__bars">
-          ${[['진성 팔로워', real], ['지역 일치', Math.min(99, real + 3)], ['체험단 이력', Math.min(96, 60 + posts * 2)]].map((b) => `
+          ${[['진성 팔로워', real], ['지역 일치', Math.min(99, real + 3)], ['체험단 이력', Math.min(96, 60 + (e.posts || 0) * 2)]].map((b) => `
             <div class="bar"><span style="width:58px">${b[0]}</span><span class="bar__track"><span class="bar__fill" style="width:${b[1]}%"></span></span><span>${b[1]}%</span></div>`).join('')}
-        </div>
+        </div>` : `<p class="analysis__empty">계정 데이터 수집 전입니다. 계정 연동·분석이 끝나면 팔로워·진성 비율이 표시됩니다.</p>`}
       </div>`;
   }
 
@@ -947,6 +1425,7 @@
     if (!e) return;
     const ch = RP.CHANNEL[e.ch];
     const done = e.phase === 'completed';
+    const fb = e.feedback || {};
     openModal(`
       <div class="sheet">
         <div class="sheet__hd">
@@ -959,7 +1438,7 @@
         <div class="sheet__body">
           <div class="fb-hero">
             <div>
-              <div class="fb-hero__kicker">${ch.label} · ${esc(e.name)} (${esc(e.visit)} 방문)</div>
+              <div class="fb-hero__kicker">${ch.label} · ${esc(e.nick || e.name || e.account)} (${e.visit ? esc(e.visit) + ' 방문' : '방문일 미정'})</div>
               <div class="fb-hero__title">체험단 솔직 종합 평점</div>
             </div>
             <div class="fb-hero__score">
@@ -967,17 +1446,17 @@
             </div>
           </div>
           ${done ? `
-            <div class="fb-block fb-block--good"><h4>👍 좋았던 점</h4>${esc(e.feedback.good)}</div>
-            <div class="fb-block fb-block--bad"><h4>🔧 부족한 점 (개선 요청)</h4>${esc(e.feedback.bad)}</div>
-            <div class="fb-block fb-block--warn"><h4>⚠️ 주의해야 할 점</h4>${esc(e.feedback.warn)}</div>
+            <div class="fb-block fb-block--good"><h4>👍 좋았던 점</h4>${esc(fb.good || '정리 전입니다.')}</div>
+            <div class="fb-block fb-block--bad"><h4>🔧 부족한 점 (개선 요청)</h4>${esc(fb.bad || '정리 전입니다.')}</div>
+            <div class="fb-block fb-block--warn"><h4>⚠️ 주의해야 할 점</h4>${esc(fb.warn || '정리 전입니다.')}</div>
           ` : `
             <div class="fb-block fb-block--warn" style="margin-top:12px">
               <h4>🕒 후기 예정</h4>
-              방문 예정일은 <b>${esc(e.visit)}</b>입니다. 방문 후 7일 이내에 후기 URL이 등록되면,
+              방문 예정일은 <b>${e.visit ? esc(e.visit) : '미정'}</b>입니다. 방문 후 7일 이내에 후기 URL이 등록되면,
               좋았던 점 · 부족한 점 · 주의해야 할 점을 장마키 자동화 AI가 정리해 이 화면에서 보여드립니다.
             </div>
             <div class="fb-block" style="background:#fff;border-color:var(--line);color:#4A4433;margin-top:9px">
-              <h4>🎁 제공 내역</h4>${esc(e.provide)}
+              <h4>🎁 제공 내역</h4>${e.provide ? esc(e.provide) : '조율 중입니다.'}
             </div>`}
           <p class="fb-foot">장마키 자동화 AI가 체험 완료 후 수집한 비공개 매장 개선 리포트입니다.</p>
         </div>
@@ -1118,12 +1597,15 @@
     $('#screenLogin').hidden = true;
     $('#screenStore').hidden = true;
     $('#screenMaster').hidden = false;
+    renderSyncPanel();
     renderRevenue();
     renderFilters();
     renderMstList();
     renderMstCal();
+    renderTaskManager();
     renderBannerManager();
     renderNoticeManager();
+    syncChips();
   }
 
   function counts() {
@@ -1133,27 +1615,26 @@
   }
 
   function renderRevenue() {
+    const c = counts();
     const all = S.stores.reduce((a, s) => a + s.fee, 0);
     const paid = S.stores.filter((s) => s.paid).reduce((a, s) => a + s.fee, 0);
-    const expected = all + RP.CONFIG.newPending * RP.CONFIG.fee;
-    const c = counts();
+    const paidCount = S.stores.filter((s) => s.paid).length;
     $('#revPanels').innerHTML = `
       <div class="rev__box">
         <div class="rev__label">이번 달 확정 매출</div>
         <div class="rev__value">${manwon(all)}</div>
-        <div class="rev__sub">계약 ${c.all}곳</div>
+        <div class="rev__sub">계약 ${c.all}곳 · 월 이용료 기준</div>
       </div>
       <div class="rev__box">
         <div class="rev__label">예상 정산 매출</div>
-        <div class="rev__value">${manwon(expected)}</div>
-        <div class="rev__sub">신규 예정 ${RP.CONFIG.newPending}곳 포함</div>
+        <div class="rev__value">${manwon(all)}</div>
+        <div class="rev__sub">부가세 별도 · 청구 예정</div>
       </div>
       <div class="rev__box">
         <div class="rev__label">실제 입금 완료</div>
         <div class="rev__value">${manwon(paid)}</div>
-        <div class="rev__sub">Gmail 입금 알림 연동</div>
+        <div class="rev__sub">${paidCount ? `입금 확인 ${paidCount}곳` : '입금 확인 전'}</div>
       </div>`;
-    const paidCount = S.stores.filter((s) => s.paid).length;
     $('#csvNote').textContent = `결제 완료 ${paidCount}곳 · 홈택스 대량 발행용 · UTF-8(BOM) CSV`;
   }
 
@@ -1219,6 +1700,7 @@
           <span class="srow__name" title="${esc(s.name)}">${esc(s.name)}</span>
           <span class="srow__day">매월
             <select data-act="payday" data-id="${s.id}" aria-label="${esc(s.name)} 결제일 변경">
+              <option value="" ${s.payDay ? '' : 'selected'}>확인 중</option>
               ${Array.from({ length: 28 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${d === s.payDay ? 'selected' : ''}>${d}일</option>`).join('')}
             </select>
           </span>
@@ -1246,7 +1728,7 @@
     const days = new Date(y, m, 0).getDate();
     const today = new Date();
     const byDay = {};
-    S.stores.forEach((s) => { (byDay[s.payDay] = byDay[s.payDay] || []).push(s); });
+    S.stores.forEach((s) => { if (!s.payDay) return; (byDay[s.payDay] = byDay[s.payDay] || []).push(s); });
     const cells = [];
     for (let i = 0; i < first.getDay(); i++) cells.push('<div class="mcell mcell--empty"></div>');
     for (let d = 1; d <= days; d++) {
@@ -1282,6 +1764,7 @@
         <div class="cal__ttl"><strong>${y}년 ${m}월</strong><span>결제일 기준</span></div>
         <button class="cal__nav" type="button" data-act="mstcal-next" aria-label="다음 달">▶</button>
       </div>
+      ${S.stores.some((s) => !s.payDay) ? `<p class="mstcal__note">결제일 확인 중인 매장 ${S.stores.filter((s) => !s.payDay).length}곳은 달력에 표시되지 않습니다. 가맹점 리스트에서 결제일을 지정하면 바로 반영됩니다.</p>` : ''}
       <div class="cal__dow" aria-hidden="true">${WEEK.map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="mcell-row">${cells.join('')}</div>`;
   }
@@ -1314,11 +1797,13 @@
         <div class="sheet__body">
           ${onb && onb.biz && String(onb.bizType).indexOf('image') === 0
             ? `<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff"><img src="${onb.biz}" alt="사업자등록증" style="width:100%;object-fit:contain;max-height:46vh" /></div>`
-            : `<div style="border:1px dashed var(--gold);border-radius:12px;background:#FDF8EA;padding:18px;text-align:center;font-size:12px;color:#7A6224;line-height:1.7">
+            : onb && onb.bizUrl
+              ? `<div style="border:1px solid var(--line);border-radius:12px;background:#fff;padding:16px;text-align:center;font-size:12px;line-height:1.7">사업자등록증이 실시간 DB(Drive)에 보관되어 있습니다.<br /><a class="btn btn--sm btn--ghost" style="margin-top:8px" href="${esc(onb.bizUrl)}" target="_blank" rel="noopener">사업자등록증 열기 ↗</a></div>`
+              : `<div style="border:1px dashed var(--gold);border-radius:12px;background:#FDF8EA;padding:18px;text-align:center;font-size:12px;color:#7A6224;line-height:1.7">
                  ${onb ? 'PDF 파일이 등록되어 있습니다.<br />원본은 아성투에버 정산 담당자에게 전달되었습니다.' : '점주가 아직 사업자등록증을 등록하지 않았습니다.<br />로그인 온보딩에서 첨부하면 이곳에 표시됩니다.'}
                </div>`}
           <dl style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px">
-            ${[['상호', s.name], ['대표자', s.ceo], ['사업자등록번호', s.bizNo], ['연락처', s.phone], ['세금계산서 이메일', s.taxEmail], ['월 이용료', money(s.fee) + '원'], ['결제일', '매월 ' + s.payDay + '일'], ['계산서 상태', s.taxIssued ? '발행완료' : '미발행']].map((r) => `
+            ${[['상호', s.name], ['대표자', s.ceo], ['사업자등록번호', s.bizNo], ['연락처', s.phone], ['세금계산서 이메일', s.taxEmail], ['월 이용료', money(s.fee) + '원'], ['계약금', s.contractFee ? money(s.contractFee) + '원' : '—'], ['결제일', s.payDay ? '매월 ' + s.payDay + '일' : '확인 중'], ['계산서 상태', s.taxIssued ? '발행완료' : '미발행']].map((r) => `
               <div style="background:#FCFAF4;border:1px solid var(--line-2);border-radius:9px;padding:8px 10px;min-width:0">
                 <dt style="font-size:9.5px;color:var(--muted);font-weight:800">${r[0]}</dt>
                 <dd style="font-size:12px;font-weight:800;margin-top:1px;word-break:break-all">${esc(r[1])}</dd>
@@ -1374,11 +1859,194 @@
       S.stores.push(s);
       S.masterFilter = 'all';
       S.masterSearch = '';
-      save();
+      save(); dbPushSoon();
       closeModal();
-      renderRevenue(); renderFilters(); renderMstList(); renderMstCal();
+      renderRevenue(); renderFilters(); renderMstList(); renderMstCal(); renderTaskManager();
       toast(`${name} 매장을 가맹점으로 등록했습니다.`);
     });
+  }
+
+  /* ---------- 업무 지시 (매장 피클용 · 시트 ‘업무지시_매장피클용’ 탭) ---------- */
+  const TASK_KINDS = ['순위 수집', '체험단', '콘텐츠', '정산', '계정', '기타'];
+  const TASK_STATUS = ['대기', '진행중', '완료', '보류'];
+
+  function taskStatusCls(s) { return s === '완료' ? 'is-done' : s === '진행중' ? 'is-doing' : 'is-wait'; }
+  function tasksFor(store) { return (S.tasks || []).filter((t) => !t.storeId || t.storeId === store.id); }
+
+  function taskRow(t, master) {
+    return `
+      <div class="task ${taskStatusCls(t.status)}" data-task="${esc(t.id)}">
+        <div class="task__top">
+          <span class="task__kind">${esc(t.kind || '업무')}</span>
+          <b class="task__title">${esc(t.title)}</b>
+          <span class="task__status">${esc(t.status || '대기')}</span>
+        </div>
+        <p class="task__body">${esc(t.body || '')}</p>
+        ${t.rule ? `<p class="task__rule"><b>입력·처리 규칙</b> ${esc(t.rule)}</p>` : ''}
+        <div class="task__meta">
+          <span>${esc(t.owner || '—')}</span>
+          ${t.due ? `<span>마감 ${esc(t.due)}</span>` : ''}
+          ${t.memo ? `<span class="task__memo">회신: ${esc(t.memo)}</span>` : ''}
+          <span class="task__acts">
+            ${master
+              ? `<select data-act="task-status" data-id="${esc(t.id)}" aria-label="지시 상태">${TASK_STATUS.map((s) => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+                 <button class="btn btn--sm btn--ghost" type="button" data-act="task-del" data-id="${esc(t.id)}">삭제</button>`
+              : `<button class="btn btn--sm btn--ghost" type="button" data-act="task-reply" data-id="${esc(t.id)}">회신 · 상태 변경</button>`}
+          </span>
+        </div>
+      </div>`;
+  }
+
+  function renderTasks(store) {
+    const el = $('#taskSection');
+    if (!el) return;
+    const list = tasksFor(store);
+    el.innerHTML = `
+      <div class="task__hd">
+        <h3>📌 업무 지시</h3>
+        <span class="cnt">진행 ${list.filter((t) => t.status === '진행중').length} · 전체 ${list.length}건</span>
+        <span class="task__src">시트 ‘업무지시_매장피클용’</span>
+      </div>
+      ${list.length ? `<div class="task-list">${list.map((t) => taskRow(t, false)).join('')}</div>`
+        : '<p class="exp-empty">등록된 업무 지시가 없습니다.</p>'}
+      <p class="task__foot">지시 내용은 Google Sheets ‘업무지시_매장피클용’ 탭과 같습니다. 처리 결과는 [회신 · 상태 변경]으로 남겨 주세요.</p>`;
+  }
+
+  function renderTaskManager() {
+    const card = $('#mstTaskCard');
+    if (!card) return;
+    const list = S.tasks || [];
+    card.innerHTML = `
+      <div class="slotcard__hd"><h3>📌 업무 지시 <span class="mute">(매장 피클용)</span></h3><span class="mute">시트 ‘업무지시_매장피클용’ 탭과 동기화</span></div>
+      <div class="task-list">${list.length ? list.map((t) => taskRow(t, true)).join('') : '<p class="mst-empty">등록된 지시가 없습니다.</p>'}</div>
+      <div class="task-add">
+        <div class="row2">
+          <select id="tkStore">${S.stores.map((s) => `<option value="${esc(s.id)}">${esc(s.shortName || s.name)}</option>`).join('')}</select>
+          <select id="tkKind">${TASK_KINDS.map((k) => `<option>${k}</option>`).join('')}</select>
+        </div>
+        <input type="text" id="tkTitle" placeholder="지시 제목 (예: 플레이스 20개 키워드 순위 기록)" />
+        <textarea id="tkBody" rows="2" placeholder="지시 내용"></textarea>
+        <input type="text" id="tkRule" placeholder="입력·처리 규칙 (예: 75위 밖은 '75위권 밖'으로 기재, 추정 금지)" />
+        <div class="row2">
+          <input type="text" id="tkOwner" placeholder="담당 피클 (예: 안세은 대리)" />
+          <input type="date" id="tkDue" />
+        </div>
+        <button class="btn btn--sm btn--green" type="button" data-act="task-add">지시 추가</button>
+      </div>`;
+  }
+
+  function addTask() {
+    const title = ($('#tkTitle').value || '').trim();
+    if (!title) { toast('지시 제목을 입력해 주세요.', 'wine'); return; }
+    const t = {
+      id: 'T' + Date.now().toString(36).toUpperCase(),
+      date: todayStr(),
+      storeId: $('#tkStore').value,
+      owner: ($('#tkOwner').value || '').trim() || '—',
+      kind: $('#tkKind').value,
+      title,
+      body: ($('#tkBody').value || '').trim(),
+      rule: ($('#tkRule').value || '').trim(),
+      start: todayStr(),
+      due: $('#tkDue').value || '',
+      status: '대기',
+      memo: '',
+    };
+    S.tasks = S.tasks || [];
+    S.tasks.unshift(t);
+    save(); dbPushSoon();
+    renderTaskManager();
+    renderTasks(currentStore());
+    toast('업무 지시를 추가했습니다. 시트와 동기화됩니다.');
+  }
+
+  function openTaskReply(id) {
+    const t = (S.tasks || []).find((x) => x.id === id);
+    if (!t) return;
+    openModal(`
+      <div class="sheet">
+        <div class="sheet__hd">
+          <div><span class="kicker">${esc(t.kind || '업무')} · ${esc(t.owner || '—')}</span><h3>${esc(t.title)}</h3></div>
+          <button class="sheet__x" type="button" data-act="close" aria-label="닫기">✕</button>
+        </div>
+        <div class="sheet__body">
+          <p style="font-size:12.5px;line-height:1.65;color:var(--ink-2)">${esc(t.body || '')}</p>
+          ${t.rule ? `<p class="task__rule" style="margin-top:8px"><b>입력·처리 규칙</b> ${esc(t.rule)}</p>` : ''}
+          <div class="field" style="margin-top:12px">
+            <label for="tkStatusSel">처리 상태</label>
+            <select id="tkStatusSel">${TASK_STATUS.map((s) => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+          </div>
+          <div class="field">
+            <label for="tkMemo">회신 · 메모</label>
+            <textarea id="tkMemo" rows="3" placeholder="처리 결과·진행 상황을 적어 주세요">${esc(t.memo || '')}</textarea>
+          </div>
+        </div>
+        <div class="sheet__foot">
+          <button class="btn btn--ghost" type="button" data-act="close">닫기</button>
+          <button class="btn btn--wine" type="button" data-act="task-reply-save" data-id="${esc(t.id)}">회신 저장</button>
+        </div>
+      </div>`);
+  }
+
+  function saveTaskReply(id) {
+    const t = (S.tasks || []).find((x) => x.id === id);
+    if (!t) return;
+    t.status = $('#tkStatusSel').value;
+    t.memo = ($('#tkMemo').value || '').trim();
+    t.updated = todayStr();
+    save();
+    closeModal();
+    renderTasks(currentStore());
+    toast('회신을 저장했습니다.');
+    if (dbOn()) {
+      gasCall('replyTask', { email: S.session ? S.session.email : '', id: t.id, status: t.status, memo: t.memo })
+        .then(() => { S.sync.lastAt = nowStamp(); save(); syncChips(); })
+        .catch(() => toast('시트 반영은 연결 후 다시 시도됩니다.', 'wine'));
+    }
+  }
+
+  /* ---------- 실시간 DB 설정 카드 (마스터) ---------- */
+  function renderSyncPanel() {
+    const el = $('#syncPanel');
+    if (!el) return;
+    const sheetUrl = RP.CONFIG.sheetUrl;
+    el.innerHTML = `
+      <div class="sync__hd">
+        <h3>🔗 실시간 DB</h3>
+        <span class="js-sync-chip chip chip--sync" hidden></span>
+      </div>
+      <div class="sync__grid">
+        <div><span>중앙 시트</span><b>${esc(RP.CONFIG.sheetName)}</b>${sheetUrl ? `<a href="${esc(sheetUrl)}" target="_blank" rel="noopener">열기 ↗</a>` : '<em>주소 미등록</em>'}</div>
+        <div><span>Apps Script</span><b>${DB.url ? '연결됨' : '미설정 · 로컬 모드'}</b></div>
+        <div><span>마지막 동기화</span><b>${esc(S.sync.lastAt || '—')}</b></div>
+      </div>
+      <div class="sync__form">
+        <input type="url" id="dbUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(DB.url)}" />
+        <input type="password" id="dbKey" placeholder="관리자 키(ADMIN_KEY)" value="${esc(DB.key)}" autocomplete="off" />
+        <div class="sync__acts">
+          <button class="btn btn--sm btn--wine" type="button" data-act="db-save">연결 저장</button>
+          <button class="btn btn--sm btn--ghost" type="button" data-act="db-pull">지금 내려받기</button>
+          <button class="btn btn--sm btn--gold" type="button" data-act="db-push">전체 올리기</button>
+        </div>
+      </div>
+      <p class="sync__note">주소가 비어 있으면 이 브라우저 저장값만 쓰입니다. 주소·키는 이 기기에만 저장되고 공개되지 않습니다.</p>`;
+  }
+
+  function saveDbSettings() {
+    const url = ($('#dbUrl').value || '').trim();
+    const key = ($('#dbKey').value || '').trim();
+    try {
+      if (url) localStorage.setItem('rankingpass.gasUrl', url); else localStorage.removeItem('rankingpass.gasUrl');
+      if (key) localStorage.setItem('rankingpass.adminKey', key); else localStorage.removeItem('rankingpass.adminKey');
+    } catch (e) {}
+    DB.url = url; DB.key = key;
+    S.sync.mode = url ? 'remote' : 'local';
+    S.sync.error = '';
+    save();
+    renderSyncPanel();
+    syncChips();
+    if (url) dbPull(false).then((ok) => { if (ok) { renderRevenue(); renderFilters(); renderMstList(); renderMstCal(); renderTaskManager(); renderBannerManager(); renderNoticeManager(); } });
+    else toast('로컬 저장 모드로 전환했습니다.');
   }
 
   /* ---------- CSV ---------- */
@@ -1471,7 +2139,7 @@
     });
     b.imgSm = b.img;
     b.updated = todayStr();
-    save();
+    save(); dbPushSoon();
     renderBannerManager();
     renderBanners();
     toast('배너를 저장했습니다. 전 매장에 즉시 반영됩니다.');
@@ -1586,7 +2254,23 @@
         case 'keyword': openTrend(currentStore(), t.dataset.plat, t.dataset.kw); break;
         case 'cal-prev': case 'cal-next': shiftMonth(act === 'cal-prev' ? -1 : 1); break;
         case 'day': openDayPopup(t.dataset.date); break;
-        case 'day-empty': toast('이 날짜에는 방문 완료 기록이 없습니다.'); break;
+        case 'day-empty': openDayPopup(t.dataset.date); break;
+        case 'sale-today': if (SALES_UI) openDayPopup(todayStr()); break;
+        case 'sales-analysis': if (SALES_UI) openSalesAnalysis(); break;
+        case 'sale-chip': {
+          if (!SALES_UI) break;
+          const inp = $('#saleInput');
+          if (inp) { inp.value = String(Number(t.dataset.amount) || 0); inp.dispatchEvent(new Event('input')); }
+          break;
+        }
+        case 'sale-clear': {
+          if (!SALES_UI) break;
+          const inp = $('#saleInput');
+          if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input')); }
+          break;
+        }
+        case 'sale-save': if (SALES_UI) saveSaleFromModal(t.dataset.date); break;
+        case 'ana-save': saveAnalysisMeta(); break;
         case 'search-open': openSearch(); break;
         case 'search-run': renderSearchResults(); toast('체험 완료자만 집계했습니다.'); break;
         case 'quick-range':
@@ -1631,14 +2315,34 @@
           toast('기본 배너로 복원했습니다.'); break;
         case 'notice-must': {
           const n = S.notices.find((x) => x.id === id);
-          if (n) { n.must = !n.must; save(); renderNoticeManager(); renderNotices(); toast('공지 설정을 변경했습니다.'); }
+          if (n) { n.must = !n.must; save(); dbPushSoon(); renderNoticeManager(); renderNotices(); toast('공지 설정을 변경했습니다.'); }
           break;
         }
         case 'notice-del': {
-          S.notices = S.notices.filter((x) => x.id !== id); save(); renderNoticeManager(); renderNotices();
+          S.notices = S.notices.filter((x) => x.id !== id); save(); dbPushSoon(); renderNoticeManager(); renderNotices();
           toast('공지를 삭제했습니다.'); break;
         }
         case 'notice-add': addNotice(); break;
+        case 'task-add': addTask(); break;
+        case 'task-reply': openTaskReply(id); break;
+        case 'task-reply-save': saveTaskReply(id); break;
+        case 'task-del': {
+          S.tasks = (S.tasks || []).filter((x) => x.id !== id);
+          save(); dbPushSoon(); renderTaskManager(); renderTasks(currentStore());
+          toast('업무 지시를 삭제했습니다.'); break;
+        }
+        case 'db-save': saveDbSettings(); break;
+        case 'db-pull':
+          dbPull(false).then((ok) => {
+            if (!ok) return;
+            renderSyncPanel(); renderRevenue(); renderFilters(); renderMstList(); renderMstCal();
+            renderTaskManager(); renderBannerManager(); renderNoticeManager();
+          });
+          break;
+        case 'db-push':
+          if (!dbOn()) { toast('먼저 Apps Script 웹앱 주소를 저장해 주세요.', 'wine'); break; }
+          dbPushMaster().then((ok) => { if (ok) toast('마스터 콘솔 값 전체를 시트에 올렸습니다.'); });
+          break;
         case 'csv': downloadCsv(); break;
         case 'mst-logout': signOut(); break;
         default: break;
@@ -1649,7 +2353,7 @@
     const csvBtn = $('#btnCsv');
     if (csvBtn) csvBtn.addEventListener('click', downloadCsv);
     const storeView = $('#btnStoreView');
-    if (storeView) storeView.addEventListener('click', () => { S.ui.adminStoreId = 'srk'; save(); go('store'); });
+    if (storeView) storeView.addEventListener('click', () => { S.ui.adminStoreId = S.stores[0].id; save(); go('store'); });
     const mstLogout = $('#btnMstLogout');
     if (mstLogout) mstLogout.addEventListener('click', signOut);
     const backConsole = $('#btnBackConsole');
@@ -1674,16 +2378,25 @@
     // 계좌 복사 (정적 버튼)
     $$('[data-copy-account]').forEach((b) => b.addEventListener('click', copyAccount));
 
-    // 결제일 변경
+    // 결제일 · 업무 지시 상태 변경
     document.addEventListener('change', (e) => {
       const sel = e.target.closest('select[data-act="payday"]');
       if (sel) {
         const s = S.stores.find((x) => x.id === sel.dataset.id);
         if (s) {
-          s.payDay = Number(sel.value);
-          save();
+          s.payDay = sel.value ? Number(sel.value) : null;
+          save(); dbPushSoon();
           renderFilters(); renderMstList(); renderMstCal(); renderRevenue();
-          toast(`${s.name} 결제일을 매월 ${s.payDay}일로 변경했습니다. 점주 화면에 즉시 반영됩니다.`);
+          toast(s.payDay ? `${s.name} 결제일을 매월 ${s.payDay}일로 변경했습니다.` : `${s.name} 결제일을 ‘확인 중’으로 변경했습니다.`);
+        }
+      }
+      const ts = e.target.closest('select[data-act="task-status"]');
+      if (ts) {
+        const t = (S.tasks || []).find((x) => x.id === ts.dataset.id);
+        if (t) {
+          t.status = ts.value; t.updated = todayStr();
+          save(); dbPushSoon(); renderTaskManager(); renderTasks(currentStore());
+          toast(`지시 상태를 ‘${ts.value}’로 변경했습니다.`);
         }
       }
     });
@@ -1784,7 +2497,7 @@
     const s = S.stores.find((x) => x.id === id);
     if (!s) return;
     s.paid = true;
-    save();
+    save(); dbPushSoon();
     renderRevenue(); renderFilters(); renderMstList(); renderMstCal();
     if (S.ui.adminStoreId === id) renderStore();
     toast(`${s.name} 입금을 확인했습니다. 잠금이 해제됩니다.`);
@@ -1793,7 +2506,7 @@
     const s = S.stores.find((x) => x.id === id);
     if (!s) return;
     s.taxIssued = !s.taxIssued;
-    save();
+    save(); dbPushSoon();
     renderMstList();
     toast(`${s.name} 세금계산서 ${s.taxIssued ? '발행완료' : '미발행'}로 변경했습니다.`);
   }
@@ -1804,7 +2517,7 @@
     const tag = $('#nnTag').value;
     if (!title) { toast('공지 제목을 입력해 주세요.', 'wine'); return; }
     S.notices.unshift({ id: 'n' + Date.now(), tag, date: todayStr(), must: tag === '필독', title, body: body || title });
-    save();
+    save(); dbPushSoon();
     renderNoticeManager(); renderNotices();
     $('#nnTitle').value = ''; $('#nnBody').value = '';
     toast('공지를 추가했습니다. 로그인 화면에 반영됩니다.');
@@ -1852,6 +2565,8 @@
     mountWordmarks();
     bindGlobal();
     registerSW();
+    dbInit();
+    syncChips();
 
     const params = new URLSearchParams(location.search);
     if (params.get('src') === 'pwa' || params.get('src') === 'shortcut') {
@@ -1872,6 +2587,16 @@
     }
     syncInstallCard();
     renderBanners();
+
+    // 실시간 DB — 접속 시 1회 + 화면 복귀 시(60초 제한) 최신값 반영
+    if (dbOn()) {
+      dbPull(true).then((ok) => { if (ok) refreshScreen(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        const last = S.sync.lastAt ? new Date(S.sync.lastAt.replace(' ', 'T')).getTime() : 0;
+        if (Date.now() - last > 60000) dbPull(true).then((ok) => { if (ok) refreshScreen(); });
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);
