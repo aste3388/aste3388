@@ -1,0 +1,52 @@
+{
+  "name": "랭킹패스",
+  "short_name": "랭킹패스",
+  "description": "아성투에버가 만든 AI 자동화 시스템 — 네이버 플레이스·블로그·인스타그램 릴스 광고 제외 진성 순위와 체험단을 한 화면에서 관리하는 랭킹패스",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#123124",
+  "background_color": "#123124",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "매장 순위 보기",
+      "short_name": "순위",
+      "url": "./index.html?src=shortcut&go=store"
+    },
+    {
+      "name": "체험단 관리",
+      "short_name": "체험단",
+      "url": "./index.html?src=shortcut&go=store#exp"
+    }
+  ]
+}

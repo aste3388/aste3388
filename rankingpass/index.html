@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>랭킹패스 | 아성투에버 AI 자동화 시스템</title>
+<meta name="description" content="랭킹패스 — 네이버 플레이스·블로그·인스타그램 릴스 광고 제외 진성 순위와 체험단 방문·후기까지 한 화면에서 관리하는 아성투에버 AI 자동화 시스템." />
+<meta name="theme-color" content="#123124" />
+<meta name="format-detection" content="telephone=no" />
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="랭킹패스" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<meta name="application-name" content="랭킹패스" />
+
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="랭킹패스" />
+<meta property="og:title" content="랭킹패스 | 아성투에버 AI 자동화 시스템" />
+<meta property="og:description" content="광고 제외 진성 순위 · 체험단 방문·후기 통합 관리 · 점주 전용 AI 자동화 패스" />
+<meta property="og:image" content="https://aste3388.github.io/aste3388/rankingpass/assets/og.png" />
+<meta property="og:url" content="https://aste3388.github.io/aste3388/rankingpass/" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="stylesheet" href="style.css?v=20261206a" />
+</head>
+<body>
+
+<!-- 공통 로고(엠블럼 + 왕관 워드마크) -->
+<template id="tpl-wordmark">
+  <span class="wm">
+    <span class="wm__emblem" aria-hidden="true">
+      <svg viewBox="0 0 64 64" role="img">
+        <rect x="1.6" y="1.6" width="60.8" height="60.8" rx="14.5" fill="#6B1D2F" stroke="#C9A449" stroke-width="2.4"/>
+        <rect x="14" y="37" width="7.2" height="13.4" rx="2.2" fill="#C9A449"/>
+        <rect x="24.6" y="31" width="7.2" height="19.4" rx="2.2" fill="#E3C878"/>
+        <rect x="35.2" y="24.4" width="7.2" height="26" rx="2.2" fill="#C9A449"/>
+        <path d="M14.2 30.4 L29.6 19.6 L43.4 13.2" fill="none" stroke="#E3C878" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M46.6 11.2 L37.6 13.9 L42.6 21.4 Z" fill="#E3C878"/>
+      </svg>
+    </span>
+    <span class="wm__text"><span class="wm__crownwrap">랭<svg class="wm__crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 21.5 L1.6 7.4 L11 13.4 L20 2.2 L29 13.4 L38.4 7.4 L37 21.5 Z" fill="#E3C878" stroke="#C9A449" stroke-width="1.4" stroke-linejoin="round"/></svg></span>킹패스</span>
+  </span>
+</template>
+
+<div class="app" id="app">
+
+  <!-- ============================================================
+       화면 1 · 로그인 & 최초 온보딩
+  ============================================================= -->
+  <section class="screen screen--login" id="screenLogin">
+    <div class="topbanner" id="loginBannerSlot" aria-label="상단 고정 배너"></div>
+
+    <div class="wrap wrap--narrow">
+      <div class="login-card">
+        <div class="login-card__head">
+          <p class="login-badge">아성투에버가 만든 AI 자동화 시스템</p>
+          <div class="login-wm js-wordmark js-wordmark--xl"></div>
+          <p class="login-sub">플레이스 · 블로그 · 릴스 진성 순위와 체험단을 한 화면에서</p>
+        </div>
+
+        <div class="login-card__body">
+          <!-- 인증 영역 (구글 로그인 / 인증된 계정) -->
+          <div id="authArea"></div>
+          <!-- 최초 로그인 필수 등록 -->
+          <div id="onboardArea"></div>
+        </div>
+
+        <p class="login-foot-note">
+          로그인 시 <b>사업자등록증 · 세금계산서 이메일 · 점주 핸드폰 번호</b>를 등록하며,
+          등록 정보는 세금계산서 발행과 정산 목적으로만 사용됩니다.
+        </p>
+      </div>
+
+      <!-- PWA 설치 안내 -->
+      <div class="install-card" id="installCard">
+        <div class="install-card__txt">
+          <strong>📱 핸드폰 바탕화면에 앱으로 설치하기</strong>
+          <span>앱처럼 전체 화면으로 열리고, 매일 순위 알림을 바로 확인할 수 있습니다.</span>
+        </div>
+        <button class="btn btn--gold" id="btnInstall" type="button">앱으로 설치</button>
+      </div>
+
+      <!-- 중요 공지사항 -->
+      <section class="notice-card" aria-label="중요 공지사항">
+        <header class="notice-card__hd">
+          <h3>📢 중요 공지사항</h3>
+          <button class="linkbtn" id="btnAllNotices" type="button">전체 보기 ›</button>
+        </header>
+        <ul class="notice-list" id="noticeList"></ul>
+      </section>
+
+      <footer class="site-foot">
+        <p class="site-foot__brand">유한회사 아성투에버 · 대표이사 한성욱 · 사업자등록번호 769-81-00734</p>
+        <p>인천광역시 연수구 컨벤시아대로 165, 26층 브이514호 (송도동, 포스코타워-송도)</p>
+        <p class="site-foot__acct">입금 계좌 : NH농협 355-0053-2515-23 (예금주 유한회사 아성투에버)</p>
+        <p class="site-foot__copy">© 2026 ASUNGTWOEVER. RANKING PASS. All rights reserved.</p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       화면 2 · 매장 메인
+  ============================================================= -->
+  <section class="screen screen--store" id="screenStore" hidden>
+    <div class="adminbar" id="adminBar" hidden>
+      <span id="adminBarTxt">관리자 미리보기</span>
+      <button class="btn btn--sm btn--ghostlight" id="btnBackConsole" type="button">← 콘솔로</button>
+    </div>
+
+    <div class="topbanner topbanner--main" id="mainBannerSlot" aria-label="메인 상단 배너"></div>
+
+    <header class="store-hd">
+      <div class="wrap">
+        <div class="store-hd__row">
+          <div class="js-wordmark js-wordmark--sm"></div>
+          <div class="store-hd__chips">
+            <span class="chip chip--auth" id="hdAccount" title="인증된 Google 계정"></span>
+            <button class="chip chip--master" id="btnMaster" type="button" hidden>👑 MASTER ADMIN</button>
+            <button class="iconbtn" id="btnStoreMenu" type="button" aria-label="계정 메뉴">⋯</button>
+          </div>
+        </div>
+
+        <h2 class="store-hd__name" id="hdStoreName">—</h2>
+        <p class="store-hd__meta">
+          <span id="hdToday">오늘</span> · 장마키 자동화 AI 연동 <span class="mute">(광고 제외 진성 순위)</span>
+        </p>
+
+        <div class="paybox" id="payBox">
+          <div class="paybox__top">
+            <span class="paybox__acct">💳 NH농협 355-0053-2515-23 · 유한회사 아성투에버</span>
+            <button class="btn btn--copy" type="button" data-copy-account>계좌 복사</button>
+          </div>
+          <p class="paybox__due" id="payDueLine"></p>
+          <div class="paybox__warn" id="payWarn" hidden></div>
+        </div>
+      </div>
+    </header>
+
+    <div id="storeBody">
+      <main class="wrap store-main">
+        <!-- 3대 플랫폼 순위 보드 -->
+        <section class="card rank" id="rankBoard" aria-label="3대 플랫폼 순위 보드"></section>
+
+        <!-- 월별 달력 -->
+        <section class="card cal" id="calendarCard" aria-label="월별 방문 달력"></section>
+
+        <!-- KPI -->
+        <section class="kpi" id="kpiRow" aria-label="이번 달 핵심 지표"></section>
+
+        <!-- 체험단 리스트 -->
+        <section class="exp" id="expSection" aria-label="체험단 리스트"></section>
+
+        <footer class="site-foot site-foot--tight">
+          <p class="site-foot__brand">유한회사 아성투에버 · 랭킹패스 고객센터</p>
+          <p>문의 : 장마키 AI 매니저 · 아성투에버 고객센터 (평일 10:00~18:00)</p>
+          <p class="site-foot__copy">© 2026 ASUNGTWOEVER. RANKING PASS.</p>
+        </footer>
+      </main>
+    </div>
+
+    <!-- 미결제 · 이용 제한 잠금 화면 -->
+    <div class="lockscreen" id="lockScreen" hidden></div>
+  </section>
+
+  <!-- ============================================================
+       화면 3 · 대표님 전용 총괄 마스터 콘솔
+  ============================================================= -->
+  <section class="screen screen--master" id="screenMaster" hidden>
+    <header class="mst-hd">
+      <div class="wrap">
+        <div class="mst-hd__row">
+          <div class="js-wordmark js-wordmark--sm"></div>
+          <span class="badge-master">👑 MASTER ADMIN</span>
+          <div class="mst-hd__acts">
+            <button class="btn btn--sm btn--ghostlight" id="btnStoreView" type="button">매장 화면 보기</button>
+            <button class="btn btn--sm btn--ghostlight" id="btnMstLogout" type="button">로그아웃</button>
+          </div>
+        </div>
+        <h2>대표님 총괄 관리자 콘솔</h2>
+        <p>이번 달 매출 · 입금 메일 연동 · 계산서 발행 체크 · 2줄 압축 리스트</p>
+      </div>
+    </header>
+
+    <main class="wrap mst-main">
+      <section class="rev" id="revPanels" aria-label="이번 달 매출"></section>
+
+      <div class="rev-actions">
+        <button class="btn btn--gold" id="btnCsv" type="button">⬇ 말일 세금계산서 발행용 엑셀(.csv) 다운로드</button>
+        <span class="rev-actions__note" id="csvNote"></span>
+      </div>
+
+      <section class="mst-filters" id="mstFilters" aria-label="가맹점 필터"></section>
+
+      <section class="card mst-list" id="mstListCard" aria-label="가맹점 리스트">
+        <div class="mst-list__hd">
+          <h3>🏬 가맹점 · 계산서 · 입금 체크 <span class="mute" id="mstListCount"></span></h3>
+          <div class="mst-list__hd-acts">
+            <button class="btn btn--sm btn--ghost" id="btnMstCal" type="button">📅 월별 결제 달력</button>
+            <button class="btn btn--sm btn--wine" id="btnAddStore" type="button">+ 신규 매장 추가</button>
+          </div>
+        </div>
+        <div id="mstList"></div>
+      </section>
+
+      <section class="card" id="mstCalCard" hidden aria-label="월별 결제 달력"></section>
+
+      <section class="card slotcard" id="mstBannerCard" aria-label="상단 고정 배너 2종 관리"></section>
+
+      <section class="card slotcard" id="mstNoticeCard" aria-label="공지사항 관리"></section>
+
+      <footer class="site-foot site-foot--tight">
+        <p class="site-foot__brand">유한회사 아성투에버 · 랭킹패스 마스터 콘솔</p>
+        <p class="site-foot__copy">© 2026 ASUNGTWOEVER. RANKING PASS.</p>
+      </footer>
+    </main>
+  </section>
+
+</div><!-- /.app -->
+
+<!-- 모달 · 토스트 -->
+<div class="modal-root" id="modalRoot" aria-live="polite"></div>
+<div class="toast-root" id="toastRoot" role="status" aria-live="polite"></div>
+
+<script src="js/data.js?v=20261206a"></script>
+<script src="js/app.js?v=20261206a"></script>
+</body>
+</html>
