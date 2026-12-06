@@ -12,7 +12,7 @@
   'use strict';
   const RP = (window.RP = window.RP || {});
 
-  RP.VERSION = 2;
+  RP.VERSION = 3;
   RP.DATA_AS_OF = '2026-12-06';
 
   RP.CONFIG = {
@@ -27,8 +27,8 @@
     gasUrl: '',
     sheetName: '랭킹패스_실시간_DB',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1b4ZuEb8qtT2VwCo3jmw8NlpknxVQwtH4Vymi1Mrs5ZY/edit',
-    /* 일일 매출 달력·매출순위 분석 UI — 대표님 디자인 확정 전까지 숨김(코드만 준비) */
-    salesUi: false,
+    /* 일일 매출 달력·매출순위 분석 UI — 2026-12-06 디자인 확정 */
+    salesUi: true,
   };
 
   RP.CHANNEL = {
@@ -61,6 +61,8 @@
       fee: 150000,                      // 월 이용료(부가세 별도)
       contractFee: 1500000,             // 계약금(부가세 별도)
       contractDate: '2026-11-30',
+      mktgStart: '2026-11-30',          // 마케팅 시작일(분석 기준)
+      beforeWeek: 0,                    // 마케팅 시작 전 주간 평균 매출(원) — 미입력
       paid: false,
       taxIssued: false,
       joined: '2026-11-30',
@@ -141,7 +143,7 @@
       kind: '순위 수집',
       title: '네이버 플레이스 20개 키워드 순위 매일 기록',
       body: '매일 09:00~10:00 사이에 플레이스 20개 키워드(메인 10·서브 10)의 광고 제외 진성 순위를 확인해 시트 [키워드_순위] 탭에 한 줄씩 기록합니다.',
-      rule: '측정일은 YYYY-MM-DD · 75위 밖은 순위 칸에 "75위권 밖" 입력 · 추정값·임의 숫자 금지(안 보였으면 그대로 "권 밖")',
+      rule: '측정일 YYYY-MM-DD · 플랫폼 칸(place/blog/insta)을 반드시 구분해 각각 따로 측정·입력(합산·대체 금지) · 75위 밖은 "75위권 밖" · 추정값 금지',
       start: '2026-12-06', due: '', status: '진행중', memo: '12-06 최초 측정 완료',
     },
     {
@@ -151,6 +153,14 @@
       body: '12/5~6 신규 발행분과 계정 연동이 끝나는 대로 블로그·릴스 키워드 순위를 측정해 [키워드_순위] 탭 플랫폼 칸을 "blog"·"insta"로 구분해 기록합니다.',
       rule: '측정 전에는 시트에 아무 행도 넣지 않습니다(빈칸 = 집계 대기로 표시됨)',
       start: '2026-12-06', due: '2026-12-10', status: '대기', memo: '',
+    },
+    {
+      id: 'T-0004', date: '2026-12-06', storeId: 'srk', owner: '안세은 대리',
+      kind: '순위 수집',
+      title: '3대 플랫폼 순위 매일 개별 측정·입력',
+      body: '네이버 플레이스·네이버 블로그·인스타그램 릴스 각각에서 같은 키워드 목록의 순위를 따로 측정해 [키워드_순위] 탭에 플랫폼별로 나눠 기록합니다.',
+      rule: '탭 컬럼: 플랫폼 = place / blog / insta · 구분 = main / sub · 플랫폼 간 순위를 합치거나 대신 넣지 않습니다 · 측정 못 한 플랫폼은 행을 만들지 않습니다(앱은 측정 대기 표시)',
+      start: '2026-12-06', due: '', status: '진행중', memo: '플레이스 20개 측정 완료 · 블로그/릴스는 발행·계정 연동 후 시작',
     },
     {
       id: 'T-0003', date: '2026-12-06', storeId: 'srk', owner: '안세은 대리',
@@ -217,10 +227,26 @@
     };
   }
 
+  /* ---------- 목표 키워드 (플랫폼별 · 점주가 보드에서 직접 추가·삭제) ---------- */
+  const TARGET_KW = {
+    main: ['인계동 맛집', '수원 인계동 맛집', '수원시청역 맛집', '인계동 회식', '인계동 고기집',
+           '나혜석거리 맛집', '수원 장어 맛집', '인계동 장어', '인계동 무한리필', '수원 장어 무한리필'],
+    sub: ['인계동 가족모임', '수원 가족외식', '수원 회식장소', '인계동 저녁', '인계동 술집',
+          '인계동 보양식', '수원 민물장어', '인계동 단체식당', '수원시청역 회식', '인계동 가성비 맛집'],
+  };
+  function kwSet() { return { main: TARGET_KW.main.slice(), sub: TARGET_KW.sub.slice() }; }
+
+  /* 3대 플랫폼 공통 기본 키워드 — 순위는 플랫폼별로 따로 측정·저장합니다. */
+  RP.SEED_KEYWORDS = { srk: { place: kwSet(), blog: kwSet(), insta: kwSet() } };
+
   RP.buildSeed = function () {
     const ranks = {};
     Object.keys(RP.SEED_RANKS).forEach((sid) => {
       ranks[sid] = JSON.parse(JSON.stringify(RP.SEED_RANKS[sid]));
+    });
+    const kwConfig = {};
+    Object.keys(RP.SEED_KEYWORDS).forEach((sid) => {
+      kwConfig[sid] = JSON.parse(JSON.stringify(RP.SEED_KEYWORDS[sid]));
     });
     return {
       v: RP.VERSION,
@@ -233,7 +259,8 @@
       rankTrend: {},                           // { storeId: { plat: { kw: [{d, rank}] } } }
       exps: RP.SEED_EXPS.map((e) => Object.assign({}, e)),
       history: [],                             // 과거 방문 기록 — 수집 전
-      sales: {},                               // { storeId: { 'YYYY-MM-DD': 매출(원) } } — 디자인 확정 후 사용
+      sales: {},                               // { storeId: { 'YYYY-MM-DD': 매출(원) } }
+      kwConfig,                                // { storeId: { plat: { main:[], sub:[] } } }
       tasks: RP.SEED_TASKS.map((t) => Object.assign({}, t)),
       seenNotice: '',
       seenBilling: '',

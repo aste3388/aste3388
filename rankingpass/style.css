@@ -1203,3 +1203,61 @@ ul { padding: 0; list-style: none; }
 @media (max-width: 560px) {
   .rank__legend { display: none; }
 }
+
+/* ============================================================
+   키워드 인라인 등록 · 달력 매출 배너 (2026-12-06 확정)
+   ============================================================ */
+.kw { cursor: pointer; }
+.kw__name { flex: 1 1 auto; min-width: 0; }
+.kw__del {
+  flex: none; width: 18px; height: 18px; border-radius: 6px; margin-left: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; line-height: 1; color: #B3AC9B; background: #F4F1E6; border: 1px solid var(--line-2);
+}
+.kw__del:hover { color: #fff; background: var(--wine); border-color: var(--wine); }
+.kwbar { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+.kwbar input {
+  flex: 1 1 auto; min-width: 0; border: 1px solid var(--line); border-radius: 9px;
+  padding: 9px 11px; font-size: 12px; background: #fff; font-family: inherit; color: var(--ink);
+}
+.kwbar input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,73,.18); }
+.kwbar .btn { flex: none; }
+.kwbar__cnt { flex: none; font-size: 10.5px; font-weight: 800; color: var(--muted); letter-spacing: -.02em; }
+.kwbar__cnt.is-full { color: var(--wine); }
+
+.cal__acts { display: flex; gap: 6px; margin-top: 9px; }
+.cal__actbtn {
+  flex: 1 1 0; min-width: 0; border: 1px solid var(--line); background: #FCFAF4; color: var(--ink-2);
+  border-radius: 9px; padding: 9px 6px; font-size: 11.5px; font-weight: 900; letter-spacing: -.03em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal__actbtn:hover { border-color: var(--gold); background: #FBF6E9; }
+.cal__actbtn--wine { background: var(--wine); border-color: var(--wine); color: #FBE9E2; }
+.cal__actbtn--wine:hover { background: var(--wine-600); border-color: var(--wine-600); }
+
+.calbanner {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 11px 13px;
+  border-radius: 12px; background: linear-gradient(135deg, #1B4332, #123124);
+  border: 1px solid var(--gold); color: #F4E7C8; box-shadow: var(--shadow);
+}
+.calbanner__txt { display: flex; flex-direction: column; min-width: 0; }
+.calbanner__txt span { font-size: 10px; color: #C9B98F; font-weight: 800; letter-spacing: -.02em; }
+.calbanner__txt b { font-size: clamp(17px, 5vw, 20px); font-weight: 900; letter-spacing: -.045em; margin-top: 1px; line-height: 1.15; }
+.calbanner__txt em { font-style: normal; font-size: 9.5px; color: #A9BDAD; margin-top: 2px; }
+.calbanner__btn { margin-left: auto; flex: none; white-space: nowrap; font-size: 11px; padding: 8px 10px; }
+
+.ana-cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ana-today {
+  display: inline-block; margin-left: 3px; font-size: 8.5px; font-weight: 900;
+  color: #fff; background: var(--wine); border-radius: 999px; padding: 1px 5px; vertical-align: middle;
+}
+.ana-table tr.is-today td { background: #FFFBF0; font-weight: 900; color: var(--ink); }
+.lg--bar.lg--now { background: var(--wine); }
+
+@media (max-width: 420px) {
+  .calbanner { flex-wrap: wrap; }
+  .calbanner__btn { margin-left: 0; width: 100%; }
+  .kwbar { flex-wrap: wrap; }
+  .kwbar input { flex-basis: 100%; }
+  .kwbar__cnt { margin-left: auto; }
+}

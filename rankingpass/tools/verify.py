@@ -123,11 +123,12 @@ def run_mobile(browser):
     page.screenshot(path=os.path.join(OUT, '07-trend.png'))
     close_modals(page)
 
-    # 블로그 탭 → 집계 대기
+    # 블로그 탭 → 같은 20개 키워드가 개별 순위(측정 대기)로 분리 표시
     page.locator('.rank__tab').nth(1).click()
     page.wait_for_timeout(300)
-    check('블로그 측정 대기 표시', page.locator('.rank-empty').count() == 1)
-    note = page.locator('.rank-empty p').first.text_content() or ''
+    check('블로그 탭 키워드 20개', page.locator('.kw').count() == 20, page.locator('.kw').count())
+    check('블로그 순위 측정 대기', page.locator('.kw--out').count() == 20, page.locator('.kw--out').count())
+    note = page.locator('.rank__meta').first.text_content() or ''
     check('측정 대기 문구', '측정 대기' in note, note)
     page.locator('#rankBoard').screenshot(path=os.path.join(OUT, '08-rank-wait.png'))
     page.locator('.rank__tab').nth(0).click()
@@ -138,12 +139,37 @@ def run_mobile(browser):
     check('KPI DM 4명', kpi and kpi[0].strip() == '4', kpi)
     check('KPI 방문확정 0', kpi[1].strip() == '0', kpi)
 
-    # 달력 (방문/매출 없음 → 매출 UI 숨김)
-    check('달력 매출 버튼 숨김(디자인 대기)', page.locator('[data-act="sale-today"]').count() == 0)
-    page.locator('.cal__cell').nth(10).click()
+    # 달력 — 확정 디자인(버튼 2개 · 딥그린 누적 배너 · 셀 매출)
+    cal_txt = page.locator('#calendarCard').text_content() or ''
+    check('달력 기간·방문자 버튼', '기간·방문자' in cal_txt)
+    check('달력 매출·순위 분석 버튼', '매출·순위 분석' in cal_txt)
+    check('이번 달 누적 매출 배너', '이번 달 누적 매출' in cal_txt)
+    check('오늘 매출 입력 버튼', page.locator('[data-act="sale-today"]').count() == 1)
+
+    page.locator('.cal__cell--today').click()
     page.wait_for_timeout(350)
-    check('날짜 팝업 열림', page.locator('#modalRoot .sheet').count() > 0)
-    check('매출 입력칸 없음', page.locator('#saleInput').count() == 0)
+    check('날짜 팝업 · 매출 입력칸', page.locator('#saleInput').count() == 1)
+    page.fill('#saleInput', '1850000')
+    page.wait_for_timeout(150)
+    check('매출 미리보기', '185만' in (page.locator('#salePreview').text_content() or ''))
+    page.click('[data-act="sale-save"]')
+    page.wait_for_timeout(600)
+    today_cell = page.locator('.cal__cell--money').first
+    check('달력 셀 매출 표시', page.locator('.cal__cell--money').count() == 1, page.locator('.cal__cell--money').count())
+    check('셀 금액 185만', '185만' in (today_cell.text_content() or ''), today_cell.text_content())
+    check('배너 누적 매출', '1,850,000원' in (page.locator('.calbanner').text_content() or ''))
+
+    # 매출·순위 분석 (주 단위)
+    page.click('[data-act="sales-analysis"]')
+    page.wait_for_timeout(500)
+    cards = page.locator('#modalRoot .ana-card')
+    check('분석 KPI 2칸', cards.count() == 2, cards.count())
+    ana_txt = page.locator('#modalRoot .sheet').text_content() or ''
+    check('마케팅 시작 전 주간 평균 라벨', '마케팅 시작 전 (주간 평균)' in ana_txt)
+    check('이번 주 누적 매출 라벨', '이번 주 누적 매출' in ana_txt)
+    check('요일별 표 7행', page.locator('#modalRoot .ana-table tbody tr').count() == 7)
+    check('주 단위 차트 렌더', page.locator('#modalRoot .anachart svg').count() == 1)
+    page.locator('#modalRoot .sheet').screenshot(path=os.path.join(OUT, '08b-analysis.png'))
     close_modals(page)
 
     # 체험단 (방문 확정 0 · DM 4)
@@ -151,9 +177,26 @@ def run_mobile(browser):
     check('체험단 방문확정 없음 안내', exp.locator('.exp-empty').count() == 1)
     check('DM 4명 안내', '4명' in (exp.locator('.exp-note').text_content() or ''), exp.locator('.exp-note').text_content())
 
+    # 키워드 인라인 등록·삭제(3대 플랫폼 동시 반영)
+    check('키워드 입력바', page.locator('#kwNew').count() == 1)
+    check('키워드 카운터 20/20', '20 / 20' in (page.locator('.kwbar__cnt').text_content() or ''))
+    check('키워드 삭제 버튼 20개', page.locator('[data-act="kw-del"]').count() == 20)
+    page.locator('[data-act="kw-del"]').last.click()
+    page.wait_for_timeout(300)
+    check('키워드 삭제 후 19개', page.locator('.kw').count() == 19, page.locator('.kw').count())
+    page.fill('#kwNew', '인계동 점심')
+    page.click('[data-act="kw-add"]')
+    page.wait_for_timeout(300)
+    check('키워드 추가 후 20개', page.locator('.kw').count() == 20, page.locator('.kw').count())
+    page.locator('.rank__tab').nth(2).click()
+    page.wait_for_timeout(300)
+    check('릴스 탭에도 동시 반영', page.locator('.kw', has_text='인계동 점심').count() == 1)
+    page.locator('.rank__tab').nth(0).click()
+    page.wait_for_timeout(200)
+
     # 업무 지시
     tasks = page.locator('#taskSection .task')
-    check('업무 지시 3건', tasks.count() == 3, tasks.count())
+    check('업무 지시 5건(키워드 변경 합산)', tasks.count() == 5, tasks.count())
     page.locator('#taskSection').screenshot(path=os.path.join(OUT, '09-tasks.png'))
     page.locator('[data-act="task-reply"]').first.click()
     page.wait_for_timeout(350)
@@ -162,7 +205,7 @@ def run_mobile(browser):
     page.fill('#tkMemo', '테스트 회신')
     page.click('[data-act="task-reply-save"]')
     page.wait_for_timeout(500)
-    check('업무 지시 회신 저장', page.locator('#taskSection .task.is-done').count() == 1)
+    check('업무 지시 회신 저장', page.locator('#taskSection .task.is-done').count() >= 1)
 
     check('모바일 콘솔 에러 없음', len(errs) == 0, ' | '.join(errs[:4]))
 
@@ -193,7 +236,7 @@ def run_mobile(browser):
 
     check('실시간 DB 카드', page.locator('#syncPanel').count() == 1)
     check('실시간 DB 로컬 모드', '로컬' in (page.locator('#syncPanel').text_content() or ''))
-    check('업무 지시 관리 3건', page.locator('#mstTaskCard .task').count() == 3)
+    check('업무 지시 관리 5건', page.locator('#mstTaskCard .task').count() == 5, page.locator('#mstTaskCard .task').count())
     page.locator('#syncPanel').screenshot(path=os.path.join(OUT, '13-sync.png'))
     page.locator('#mstTaskCard').screenshot(path=os.path.join(OUT, '14-taskmgr.png'))
 

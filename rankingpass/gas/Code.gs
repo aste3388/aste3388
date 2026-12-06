@@ -44,11 +44,16 @@ var SHEETS = {
     name: '가맹점_마스터',
     head: ['매장ID', '상호명', '표시명', '지역', '업종', '대표자', '로그인Google계정', '매장연락처',
            '사업자등록번호', '세금계산서이메일', '월이용료', '계약금', '계약일', '결제일',
-           '입금확인', '계산서발행', '가입일', '마케팅시작일', '시작전일평균매출', '활성', '비고']
+           '입금확인', '계산서발행', '가입일', '마케팅시작일', '시작전일평균매출', '활성', '비고',
+           '시작전주간평균매출']
   },
   ranks: {
     name: '키워드_순위',
     head: ['측정일', '매장ID', '플랫폼', '구분', '키워드', '순위', '전일대비', '측정메모', '측정자']
+  },
+  keywords: {
+    name: '키워드설정',
+    head: ['매장ID', '플랫폼', '구분', '순번', '키워드', '사용', '수정자', '수정시각']
   },
   exps: {
     name: '체험단_현황',
@@ -113,6 +118,7 @@ function doPost(e) {
       case 'saveSale': return out({ ok: true, data: saveSale(body) });
       case 'saveStoreMeta': return out({ ok: true, data: saveStoreMeta(body) });
       case 'replyTask': return out({ ok: true, data: replyTask(body) });
+      case 'saveKeywords': return out({ ok: true, data: saveKeywords(body) });
       default: return out({ ok: false, message: '알 수 없는 요청: ' + action });
     }
   } catch (err) {
@@ -224,6 +230,7 @@ function setup() {
       ['일일매출', '원 단위 숫자만', '날짜는 YYYY-MM-DD. 매출 입력 UI는 디자인 확정 후 오픈합니다.'],
       ['업무지시 상태 값', '대기 / 진행중 / 완료 / 보류', '점주 담당(피클)은 상태·회신만 수정할 수 있습니다.'],
       ['결제일', '1~28 또는 빈칸', '빈칸이면 앱에 "확인 중"으로 표시되고 결제 경고가 뜨지 않습니다.'],
+      ['키워드설정', '플랫폼 · 구분 · 순번 · 사용', '앱에서 키워드를 추가·삭제하면 3대 플랫폼에 동시 반영되고, 업무지시에 변경 안내가 등록됩니다.'],
       ['관리자 키', 'Apps Script CONFIG.ADMIN_KEY', '마스터 콘솔 [실시간 DB] 칸에 같은 값을 넣습니다.']
     ];
     guide.getRange(2, 1, rows.length, 3).setValues(rows);
@@ -267,6 +274,7 @@ function mapStore(r) {
     joined: dateStr(r['가입일']),
     mktgStart: dateStr(r['마케팅시작일']),
     beforeAvg: Number(r['시작전일평균매출'] || 0),
+    beforeWeek: Number(r['시작전주간평균매출'] || 0),
     active: r['활성'] === '' ? true : truthy(r['활성']),
     memo: String(r['비고'] || '')
   };
@@ -281,7 +289,8 @@ function storeRow(s) {
     '계약일': s.contractDate || '', '결제일': s.payDay || '',
     '입금확인': s.paid ? 'TRUE' : 'FALSE', '계산서발행': s.taxIssued ? 'TRUE' : 'FALSE',
     '가입일': s.joined || '', '마케팅시작일': s.mktgStart || '',
-    '시작전일평균매출': Number(s.beforeAvg || 0), '활성': 'TRUE', '비고': s.memo || ''
+    '시작전일평균매출': Number(s.beforeAvg || 0), '활성': 'TRUE', '비고': s.memo || '',
+    '시작전주간평균매출': Number(s.beforeWeek || 0)
   };
 }
 
@@ -406,6 +415,63 @@ function tasksFor(storeId) {
   return out;
 }
 
+function keywordsFor(storeId) {
+  var out = {};
+  readRows('keywords').forEach(function (r) {
+    if (String(r['매장ID'] || '') !== String(storeId)) return;
+    if (String(r['사용'] || 'TRUE').toUpperCase() === 'FALSE') return;
+    var plat = String(r['플랫폼'] || 'place');
+    var kind = String(r['구분'] || 'main') === 'sub' ? 'sub' : 'main';
+    var kw = String(r['키워드'] || '');
+    if (!kw) return;
+    out[plat] = out[plat] || { main: [], sub: [] };
+    if (out[plat][kind].indexOf(kw) < 0 && out[plat][kind].length < 10) out[plat][kind].push(kw);
+  });
+  return out;
+}
+
+function saveKeywords(body) {
+  var email = String(body.email || '').toLowerCase();
+  var store = findStoreByEmail(email);
+  if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
+  var storeId = String(body.storeId || store.id);
+  if (storeId !== String(store.id)) throw new Error('다른 매장의 키워드는 수정할 수 없습니다.');
+  var platforms = body.platforms || {};
+  var plats = ['place', 'blog', 'insta'];
+  var rows = readRows('keywords').filter(function (r) { return String(r['매장ID'] || '') !== storeId; })
+    .map(function (r) {
+      return { '매장ID': String(r['매장ID']), '플랫폼': String(r['플랫폼']), '구분': String(r['구분']),
+               '순번': r['순번'], '키워드': String(r['키워드']), '사용': String(r['사용'] || 'TRUE'),
+               '수정자': String(r['수정자'] || ''), '수정시각': String(r['수정시각'] || '') };
+    });
+  var added = [];
+  plats.forEach(function (plat) {
+    var conf = platforms[plat];
+    if (!conf) return;
+    ['main', 'sub'].forEach(function (kind) {
+      (conf[kind] || []).slice(0, 10).forEach(function (kw, i) {
+        rows.push({ '매장ID': storeId, '플랫폼': plat, '구분': kind, '순번': i + 1, '키워드': kw,
+                    '사용': 'TRUE', '수정자': email, '수정시각': nowIso() });
+        if (plat === 'place') added.push(kw);
+      });
+    });
+  });
+  writeRows('keywords', rows);
+
+  var total = added.length;
+  upsertRow('tasks', '지시ID', 'K-' + Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMdd'), {
+    '지시ID': 'K-' + Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMdd'),
+    '등록일': nowIso().slice(0, 10), '대상매장': storeId, '담당피클': '안세은 대리', '업무구분': '순위 수집',
+    '지시제목': '키워드 목록 변경 — 새 목록으로 순위 측정',
+    '지시내용': '점주가 목표 키워드를 변경했습니다(3대 플랫폼 공통). 현재 ' + total + '개: ' + added.join(', '),
+    '입력·처리규칙': '[키워드설정] 탭의 사용 키워드만 측정합니다. 삭제된 키워드 측정은 중단합니다.',
+    '시작일': nowIso().slice(0, 10), '마감일': '', '상태': '대기', '회신·메모': '',
+    '최종수정': nowIso().slice(0, 10)
+  });
+  logRow('saveKeywords', storeId, '키워드 ' + total + '개 (3플랫폼)', email);
+  return { ok: true, total: total };
+}
+
 function salesFor(storeId) {
   var map = {};
   readRows('sales').forEach(function (r) {
@@ -445,6 +511,7 @@ function storeData(email) {
     exps: expsFor(store.id),
     tasks: tasksFor(store.id),
     sales: salesFor(store.id),
+    kwConfig: keywordsFor(store.id),
     onboard: onboardFor(email)
   };
 }
@@ -452,9 +519,11 @@ function storeData(email) {
 function snapshot() {
   var stores = readRows('stores').map(mapStore).filter(function (s) { return s.id; });
   var pub = publicData();
-  var ranks = {}, trend = {}, exps = [], tasks = [], sales = {}, onboard = {};
+  var ranks = {}, trend = {}, exps = [], tasks = [], sales = {}, onboard = {}, kwConfig = {};
   stores.forEach(function (s) {
     var r = ranksFor(s.id);
+    var kw = keywordsFor(s.id);
+    if (Object.keys(kw).length) kwConfig[s.id] = kw;
     if (r.ranks) Object.keys(r.ranks).forEach(function (p) { ranks[s.id] = ranks[s.id] || {}; ranks[s.id][p] = r.ranks[p]; });
     if (r.rankTrend) Object.keys(r.rankTrend).forEach(function (p) { trend[s.id] = trend[s.id] || {}; trend[s.id][p] = r.rankTrend[p]; });
     exps = exps.concat(expsFor(s.id));
@@ -473,7 +542,8 @@ function snapshot() {
   logRow('snapshot', 'master', '마스터 전체 조회', 'app');
   return {
     stores: stores, banners: pub.banners, notices: pub.notices,
-    ranks: ranks, rankTrend: trend, exps: exps, tasks: tasks, sales: sales, onboard: onboard
+    ranks: ranks, rankTrend: trend, exps: exps, tasks: tasks, sales: sales, onboard: onboard,
+    kwConfig: kwConfig
   };
 }
 
@@ -626,7 +696,7 @@ function saveStoreMeta(body) {
   if (!store) throw new Error('가맹 등록된 계정이 아닙니다.');
   upsertRow('stores', '매장ID', store.id, {
     '마케팅시작일': body.mktgStart || store.mktgStart || '',
-    '시작전일평균매출': Number(body.beforeAvg || 0)
+    '시작전주간평균매출': Number(body.beforeWeek || body.beforeAvg || 0)
   });
   logRow('saveStoreMeta', store.id, '마케팅 기준 수정', email);
   return { ok: true };

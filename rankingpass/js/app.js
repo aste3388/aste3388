@@ -7,15 +7,15 @@
 (function () {
   'use strict';
   const RP = window.RP;
-  const KEY = 'rankingpass.v2';
-  const LEGACY_KEY = 'rankingpass.v1';
+  const KEY = 'rankingpass.v3';
+  const LEGACY_KEYS = ['rankingpass.v1', 'rankingpass.v2'];
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
   /* ---------- 상태 ---------- */
   function loadState() {
     try {
-      try { localStorage.removeItem(LEGACY_KEY); } catch (e0) {}   // 시연용 142곳 샘플 상태 폐기
+      try { LEGACY_KEYS.forEach((k) => localStorage.removeItem(k)); } catch (e0) {}   // 이전 시연용 상태 폐기
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const p = JSON.parse(raw);
@@ -25,6 +25,7 @@
           if (!p.ranks) p.ranks = {};
           if (!p.rankTrend) p.rankTrend = {};
           if (!p.sales) p.sales = {};
+          if (!p.kwConfig || !Object.keys(p.kwConfig).length) p.kwConfig = JSON.parse(JSON.stringify(RP.SEED_KEYWORDS || {}));
           if (!Array.isArray(p.tasks)) p.tasks = [];
           if (!p.ui.calMonth) p.ui.calMonth = monthKey(new Date());
           if (!p.ui.mstMonth) p.ui.mstMonth = monthKey(new Date());
@@ -108,6 +109,7 @@
     if (Array.isArray(d.exps)) S.exps = d.exps;
     if (Array.isArray(d.tasks)) S.tasks = d.tasks;
     if (d.sales && typeof d.sales === 'object') S.sales = d.sales;
+    if (d.kwConfig && typeof d.kwConfig === 'object' && Object.keys(d.kwConfig).length) S.kwConfig = d.kwConfig;
     if (d.onboard && typeof d.onboard === 'object') Object.assign(S.onboard, d.onboard);
     S.sync.lastAt = nowStamp();
     S.sync.mode = 'remote';
@@ -834,35 +836,132 @@
     return [];
   }
 
+  /* ---------- 목표 키워드 설정 (점주 직접 추가·삭제 · 시트 키워드설정) ---------- */
+  function kwOf(store, plat) {
+    const c = (S.kwConfig || {})[store.id] || {};
+    const p = c[plat] || {};
+    return { main: (p.main || []).slice(), sub: (p.sub || []).slice() };
+  }
+  /** 키워드 변경은 3대 플랫폼(플레이스·블로그·릴스)에 동시에 반영됩니다. */
+  function setKwAll(store, mutate) {
+    const plats = Object.keys(RP.PLATFORM);
+    const base = kwOf(store, S.ui.platform || 'place');
+    mutate(base);
+    S.kwConfig = S.kwConfig || {};
+    S.kwConfig[store.id] = S.kwConfig[store.id] || {};
+    plats.forEach((p) => {
+      S.kwConfig[store.id][p] = { main: base.main.slice(0, 10), sub: base.sub.slice(0, 10) };
+    });
+    save();
+    dbSaveKeywords(store, S.kwConfig[store.id]);
+  }
+
+  function addKeyword() {
+    const inp = $('#kwNew');
+    const kw = (inp && inp.value ? inp.value : '').trim().replace(/\s+/g, ' ');
+    if (!kw) { toast('키워드를 입력해 주세요.', 'wine'); return; }
+    const store = currentStore();
+    const conf = kwOf(store, S.ui.platform || 'place');
+    if (conf.main.indexOf(kw) >= 0 || conf.sub.indexOf(kw) >= 0) { toast('이미 등록된 키워드입니다.', 'wine'); return; }
+    if (conf.main.length + conf.sub.length >= 20) { toast('키워드는 최대 20개입니다. 하나 삭제 후 등록해 주세요.', 'wine'); return; }
+    if (conf.sub.length >= 10 && conf.main.length >= 10) { toast('메인·서브가 각각 10개로 가득 찼습니다. 하나 삭제 후 등록해 주세요.', 'wine'); return; }
+
+    setKwAll(store, (c) => { if (c.sub.length < 10) c.sub.push(kw); else c.main.push(kw); });
+    if (inp) inp.value = '';
+    renderRank();
+    toast(`‘${kw}’를 3대 플랫폼에 함께 등록했습니다. 첫 측정 후 순위가 표시됩니다.`);
+  }
+
+  function removeKeyword(kw) {
+    const store = currentStore();
+    setKwAll(store, (c) => {
+      c.main = c.main.filter((k) => k !== kw);
+      c.sub = c.sub.filter((k) => k !== kw);
+    });
+    renderRank();
+    toast(`‘${kw}’를 3대 플랫폼에서 함께 삭제했습니다.`);
+  }
+
+  function dbSaveKeywords(store, confAll) {
+    const total = (confAll.place || { main: [], sub: [] }).main.length + (confAll.place || { main: [], sub: [] }).sub.length;
+    if (!dbOn()) { addKeywordTask(store, confAll, total); return; }
+    gasCall('saveKeywords', {
+      email: S.session ? S.session.email : '', storeId: store.id, platforms: confAll,
+    }).then(() => { S.sync.lastAt = nowStamp(); save(); syncChips(); })
+      .catch(() => {
+        addKeywordTask(store, confAll, total);
+        toast('키워드는 이 기기에 저장했습니다. 시트 반영은 연결 후 다시 시도해 주세요.', 'wine');
+      });
+  }
+
+  /** 오프라인에서도 매장 담당 AI가 알 수 있게 업무 지시로 남긴다 (시트 연결 시 GAS가 같은 행을 만든다) */
+  function addKeywordTask(store, confAll, total) {
+    const conf = confAll.place || { main: [], sub: [] };
+    S.tasks = S.tasks || [];
+    const body = `점주가 목표 키워드를 변경했습니다(3대 플랫폼 공통). 현재 ${total}개: ${conf.main.concat(conf.sub).join(', ')}`;
+    const same = S.tasks.find((t) => t.kind === '순위 수집' && t.title.indexOf('키워드 목록 변경') === 0 && t.date === todayStr());
+    if (same) {                       // 같은 날 여러 번 바꾸면 한 건으로 합친다
+      same.body = body;
+      same.updated = todayStr();
+    } else {
+      S.tasks.unshift({
+        id: 'K' + Date.now().toString(36).toUpperCase(),
+        date: todayStr(), storeId: store.id, owner: '담당 피클', kind: '순위 수집',
+        title: '키워드 목록 변경 — 새 목록으로 순위 측정',
+        body,
+        rule: '시트 [키워드설정] 탭의 사용 키워드만 측정합니다. 삭제된 키워드 측정은 중단합니다.',
+        start: todayStr(), due: '', status: '대기', memo: '',
+      });
+    }
+    save();
+    renderTasks(currentStore());
+  }
+
   function renderRank() {
     const store = currentStore();
     const plat = S.ui.platform || 'place';
     const data = ranksOf(store, plat);
-    const total = data.main.length + data.sub.length;
+    const conf = kwOf(store, plat);
+    const map = {};
+    data.main.concat(data.sub).forEach((it) => { map[it.kw] = it; });
+    const listOf = (kind) => conf[kind].map((kw) => map[kw] || { kw, rank: null, out: '측정 대기', delta: null });
+    const mains = listOf('main');
+    const subs = listOf('sub');
+    const total = mains.length + subs.length;
     const el = $('#rankBoard');
-    const top = data.main.concat(data.sub).filter((x) => typeof x.rank === 'number' && x.rank <= 10).length;
+    const top = mains.concat(subs).filter((x) => typeof x.rank === 'number' && x.rank <= 10).length;
+    const measured = mains.concat(subs).filter((x) => typeof x.rank === 'number').length;
+
     el.innerHTML = `
       <div class="rank__tabs" role="tablist">
         ${Object.keys(RP.PLATFORM).map((k) => `
-          <button class="rank__tab ${k === plat ? 'is-on' : ''}" type="button" role="tab" aria-selected="${k === plat}" data-act="platform" data-plat="${k}">${RP.PLATFORM[k].label}${ranksOf(store, k).main.length + ranksOf(store, k).sub.length ? '' : ' <i class="tab-wait">대기</i>'}</button>`).join('')}
+          <button class="rank__tab ${k === plat ? 'is-on' : ''}" type="button" role="tab" aria-selected="${k === plat}" data-act="platform" data-plat="${k}">${RP.PLATFORM[k].label}${ranksOf(store, k).measuredAt ? '' : ' <i class="tab-wait">대기</i>'}</button>`).join('')}
+      </div>
+      <div class="kwbar">
+        <input type="text" id="kwNew" maxlength="30" placeholder="추가할 키워드 (예: 인계동 점심)" aria-label="추가할 키워드" />
+        <button class="btn btn--sm btn--wine" type="button" data-act="kw-add">+ 등록</button>
+        <span class="kwbar__cnt ${total >= 20 ? 'is-full' : ''}">${total} / 20</span>
       </div>
       <div class="rank__meta">
-        <span>${data.measuredAt ? `마지막 측정 <b>${esc(data.measuredAt)}</b> · 광고 제외 진성 순위` : '광고 제외 <b>진성 순위</b> · 측정 전'}</span>
+        <span>${data.measuredAt ? `마지막 측정 <b>${esc(data.measuredAt)}</b> · 광고 제외 진성 순위` : (data.note ? esc(data.note) : '광고 제외 <b>진성 순위</b> · 측정 전')}</span>
         <span class="rank__legend"><span class="delta-up">▲상승</span><span class="delta-down">▼하락</span><span class="delta-same">-측정 전</span></span>
       </div>
       ${total
         ? `<div class="rank-cols">
-            ${rankGroup('대표 메인 키워드', data.main, plat, store, true)}
-            ${rankGroup('서브 키워드', data.sub, plat, store, false)}
+            ${rankGroup('대표 메인 키워드', mains, plat, store, true)}
+            ${rankGroup('서브 키워드', subs, plat, store, false)}
           </div>
-          <p class="rank__foot">10위 안에 <b>${top}개</b> · 총 ${total}개 키워드 · 키워드를 누르면 이번 달 추이를 봅니다.</p>`
+          <p class="rank__foot">${measured ? `측정 ${measured}개 · 10위 안 <b>${top}개</b> · ` : ''}총 ${total}개 키워드 · 키워드를 누르면 추이, ×를 누르면 삭제됩니다.</p>`
         : `<div class="rank-empty">
             <span class="rank-empty__ico" aria-hidden="true">📊</span>
-            <h4>${RP.PLATFORM[plat].short} 순위 집계 대기</h4>
-            <p>${esc(data.note || '아직 수집된 순위가 없습니다. 첫 측정이 끝나면 이곳에 표시됩니다.')}</p>
-            <p class="mute">측정되지 않은 항목은 숫자를 만들지 않고 ‘측정 대기’로 표시합니다.</p>
+            <h4>${RP.PLATFORM[plat].short} 키워드를 등록해 주세요</h4>
+            <p>위 입력칸에 목표 키워드를 넣고 [+ 등록]을 누르면 최대 20개까지 추적합니다.</p>
           </div>`}
     `;
+    const inp = $('#kwNew');
+    if (inp) {
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addKeyword(); } });
+    }
   }
 
   function rankGroup(title, items, plat, store, isMain) {
@@ -876,11 +975,12 @@
             const outText = has ? '' : (it.out || '측정 대기');
             const outShort = outText.replace(/\s*\(.*\)$/, '');
             return `
-            <button class="kw ${has && it.rank <= 10 ? 'is-top' : has ? '' : 'kw--out'}" type="button" data-act="keyword" data-kw="${esc(it.kw)}" data-plat="${plat}" title="${esc(it.kw)} ${esc(has ? it.rank + '위' : outText)} · 추이 보기">
+            <div class="kw ${has && it.rank <= 10 ? 'is-top' : has ? '' : 'kw--out'}" data-act="keyword" data-kw="${esc(it.kw)}" data-plat="${plat}" role="button" tabindex="0" title="${esc(it.kw)} ${esc(has ? it.rank + '위' : outText)} · 추이 보기">
               <span class="kw__name">${esc(it.kw)}</span>
               <span class="kw__rank ${has ? '' : 'kw__rank--out'}">${has ? it.rank + '<sup>위</sup>' : esc(outShort)}</span>
               <span class="kw__delta ${it.delta > 0 ? 'delta-up' : it.delta < 0 ? 'delta-down' : 'delta-same'}">${it.delta > 0 ? '▲' + it.delta : it.delta < 0 ? '▼' + Math.abs(it.delta) : '-'}</span>
-            </button>`;
+              <span class="kw__del" data-act="kw-del" data-kw="${esc(it.kw)}" title="이 키워드 삭제" role="button" tabindex="0" aria-label="${esc(it.kw)} 삭제">×</span>
+            </div>`;
           }).join('')}
         </div>
       </div>`;
@@ -888,7 +988,7 @@
 
   function openTrend(store, plat, kw) {
     const data = ranksOf(store, plat);
-    const item = data.main.concat(data.sub).find((x) => x.kw === kw) || { kw, rank: null, out: '' };
+    const item = data.main.concat(data.sub).find((x) => x.kw === kw) || { kw, rank: null, out: '측정 대기' };
     const pts = trendSeries(store, plat, kw, item, data);
     const ranks = pts.map((p) => p.rank);
     const best = ranks.length ? Math.min.apply(null, ranks) : null;
@@ -1027,6 +1127,7 @@
     const visits = visitsOf(store, { from: key + '-01', to: key + '-' + pad2(daysInMonth) });
     const byDay = {};
     visits.forEach((v) => { const d = Number(v.visit.slice(8)); (byDay[d] = byDay[d] || []).push(v); });
+    const sales = salesOf(store);
 
     const cells = [];
     for (let i = 0; i < first.getDay(); i++) cells.push('<div class="cal__cell cal__cell--blank"></div>');
@@ -1050,7 +1151,6 @@
     const avg = rated.length ? rated.reduce((a, v) => a + v.rating, 0) / rated.length : null;
     const pending = S.exps.filter((e) => (!e.storeId || e.storeId === store.id) && e.phase === 'scheduled' && e.visit.slice(0, 7) === key).length;
     const people = visits.reduce((a, v) => a + (parseInt(String(v.party), 10) || 2), 0);
-    const sales = salesOf(store);
     const total = monthSalesTotal(store, key);
 
     const comment = visits.length
@@ -1062,13 +1162,19 @@
         <button class="cal__nav" type="button" data-act="cal-prev" aria-label="이전 달">◀</button>
         <div class="cal__ttl"><strong>${y}년 ${m}월</strong><span>월간 방문 · 매출</span></div>
         <button class="cal__nav" type="button" data-act="cal-next" aria-label="다음 달">▶</button>
-        <button class="cal__search" type="button" data-act="search-open">🔍 <span class="cal__search-txt">검색</span></button>
       </div>
-      <div class="cal__acts">
-        ${SALES_UI ? `<button class="btn btn--sm btn--gold" type="button" data-act="sale-today">💰 오늘 매출 입력</button>
-        <button class="btn btn--sm btn--ghost" type="button" data-act="sales-analysis">📊 매출·순위 분석</button>
-        <span class="cal__total">${m}월 누적 <b>${total.sum ? manwon(total.sum) : '입력 전'}</b>${total.days ? ` <em>${total.days}일 입력</em>` : ''}</span>` : ''}
+      ${SALES_UI ? `<div class="cal__acts">
+        <button class="cal__actbtn" type="button" data-act="search-open">🔍 기간·방문자</button>
+        <button class="cal__actbtn cal__actbtn--wine" type="button" data-act="sales-analysis">📊 매출·순위 분석</button>
       </div>
+      <div class="calbanner">
+        <div class="calbanner__txt">
+          <span>이번 달 누적 매출</span>
+          <b>${total.sum ? money(total.sum) + '원' : '0원'}</b>
+          <em>${m}월 · ${total.days}일 입력</em>
+        </div>
+        <button class="btn btn--gold calbanner__btn" type="button" data-act="sale-today">+ 오늘 매출 입력</button>
+      </div>` : ''}
       <div class="cal__body">
         <div class="cal__main">
           <div class="cal__dow" aria-hidden="true">${WEEK.map((w) => `<span>${w}</span>`).join('')}</div>
@@ -1149,129 +1255,155 @@
 
   /* ---------- 매출 · 순위 분석 ---------- */
   function mktgOf(store) {
-    return { start: store.mktgStart || store.contractDate || '', before: Number(store.beforeAvg) || 0 };
+    return { start: store.mktgStart || store.contractDate || '', beforeWeek: Number(store.beforeWeek) || 0 };
+  }
+  function weekStartOf(d) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const wd = (x.getDay() + 6) % 7;           // 월요일 = 0
+    x.setDate(x.getDate() - wd);
+    return x;
+  }
+  function ymdOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function salesSumRange(store, from, to) {
+    const m = salesOf(store);
+    let sum = 0, days = 0;
+    Object.keys(m).forEach((d) => { if (d >= from && d <= to) { sum += Number(m[d]) || 0; days++; } });
+    return { sum, days };
   }
 
+  /* ---------- 매출 · 순위 분석 (주 단위) ---------- */
   function openSalesAnalysis() {
     const store = currentStore();
-    const sales = salesOf(store);
-    const allDates = Object.keys(sales).sort();
     const mk = mktgOf(store);
-    const afterDates = allDates.filter((d) => !mk.start || d >= mk.start);
-    const afterSum = afterDates.reduce((a, d) => a + (Number(sales[d]) || 0), 0);
-    const afterAvg = afterDates.length ? Math.round(afterSum / afterDates.length) : 0;
-    const growth = mk.before && afterAvg ? ((afterAvg / mk.before - 1) * 100) : null;
+    const today = new Date();
+    const wStart = weekStartOf(today);
+    const wTo = ymdOf(addDays(wStart, 6));
+    const week = salesSumRange(store, ymdOf(wStart), wTo);
+    const WD = ['월', '화', '수', '목', '금', '토', '일'];
 
+    // 최근 8주 버킷
+    const weeks = [];
+    for (let i = 7; i >= 0; i--) {
+      const s = addDays(wStart, -7 * i);
+      weeks.push({
+        from: ymdOf(s), to: ymdOf(addDays(s, 6)),
+        label: (s.getMonth() + 1) + '/' + s.getDate(),
+        sum: salesSumRange(store, ymdOf(s), ymdOf(addDays(s, 6))).sum,
+        rank: null, isNow: i === 0,
+      });
+    }
+
+    // 대표 키워드 (측정된 것 중 첫 번째)
     const place = ranksOf(store, 'place');
     const numeric = place.main.concat(place.sub).filter((k) => typeof k.rank === 'number');
-    const sel = (S.ui.anaKw && numeric.some((k) => k.kw === S.ui.anaKw)) ? S.ui.anaKw : (numeric[0] ? numeric[0].kw : '');
-    const selItem = numeric.find((k) => k.kw === sel) || {};
-    const series = sel ? trendSeries(store, 'place', sel, selItem, place) : [];
-    const rankByDate = {};
-    series.forEach((p) => { rankByDate[p.d] = p.rank; });
+    const kw = (S.ui.anaKw && numeric.some((k) => k.kw === S.ui.anaKw)) ? S.ui.anaKw : (numeric[0] ? numeric[0].kw : '');
+    const series = kw ? trendSeries(store, 'place', kw, numeric.find((k) => k.kw === kw) || {}, place) : [];
+    weeks.forEach((w) => {
+      const pts = series.filter((p) => p.d >= w.from && p.d <= w.to).map((p) => p.rank);
+      w.rank = pts.length ? Math.round((pts.reduce((a, b) => a + b, 0) / pts.length) * 10) / 10 : null;
+    });
 
-    const chartDates = Array.from(new Set(allDates.concat(series.map((p) => p.d)))).sort();
+    // 주 단위 차트
+    const withSales = weeks.filter((w) => w.sum > 0).length;
     let chart = '';
-    if (chartDates.length >= 2 && allDates.length >= 2) {
-      const W = 340, H = 190, L = 34, R = 34, T = 16, B = 30;
-      const maxSale = Math.max.apply(null, chartDates.map((d) => Number(sales[d]) || 0)) || 1;
-      const ranks = chartDates.map((d) => rankByDate[d]).filter((r) => typeof r === 'number');
-      const maxRank = ranks.length ? Math.max.apply(null, ranks) : 1;
-      const bw = (W - L - R) / chartDates.length;
+    if (withSales >= 1) {
+      const W = 340, H = 200, L = 36, R = 32, T = 16, B = 34;
+      const maxSale = Math.max.apply(null, weeks.map((w) => w.sum)) || 1;
+      const rankVals = weeks.map((w) => w.rank).filter((r) => r != null);
+      const maxRank = rankVals.length ? Math.max.apply(null, rankVals) : 1;
+      const bw = (W - L - R) / weeks.length;
       const X = (i) => L + bw * i + bw / 2;
       const Ys = (v) => H - B - (H - T - B) * (v / maxSale);
       const Yr = (r) => T + (H - T - B) * ((r - 1) / Math.max(1, maxRank - 1));
-      const pts = chartDates.map((d, i) => (typeof rankByDate[d] === 'number' ? `${X(i).toFixed(1)},${Yr(rankByDate[d]).toFixed(1)}` : null)).filter(Boolean);
+      const pts = weeks.map((w, i) => (w.rank != null ? `${X(i).toFixed(1)},${Yr(w.rank).toFixed(1)}` : null)).filter(Boolean);
       chart = `
         <div class="anachart">
-          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="매출 막대와 순위 선 비교 그래프">
-            ${chartDates.map((d, i) => {
-              const v = Number(sales[d]) || 0;
-              return v ? `<rect x="${(X(i) - bw * 0.31).toFixed(1)}" y="${Ys(v).toFixed(1)}" width="${(bw * 0.62).toFixed(1)}" height="${(H - B - Ys(v)).toFixed(1)}" rx="3" fill="#C9A449" opacity=".85"><title>${esc(d)} · ${money(v)}원</title></rect>` : '';
-            }).join('')}
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주 단위 매출과 대표 키워드 순위 추이">
+            ${weeks.map((w, i) => (w.sum ? `<rect x="${(X(i) - bw * 0.3).toFixed(1)}" y="${Ys(w.sum).toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${(H - B - Ys(w.sum)).toFixed(1)}" rx="3" fill="${w.isNow ? '#6B1D2F' : '#C9A449'}" opacity="${w.isNow ? '.95' : '.8'}"><title>${esc(w.from)}~${esc(w.to)} · ${money(w.sum)}원</title></rect>` : '')).join('')}
             ${pts.length >= 2 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#123124" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
-            ${chartDates.map((d, i) => (typeof rankByDate[d] === 'number' ? `<circle cx="${X(i).toFixed(1)}" cy="${Yr(rankByDate[d]).toFixed(1)}" r="3" fill="#123124" stroke="#fff" stroke-width="1.2"><title>${esc(d)} · ${rankByDate[d]}위</title></circle>` : '')).join('')}
-            <text x="${L - 4}" y="${T + 4}" text-anchor="end" font-size="8" fill="#A9A493">매출</text>
-            <text x="${W - R + 4}" y="${T + 4}" text-anchor="start" font-size="8" fill="#8A7C55">순위</text>
-            <text x="${L}" y="${H - 10}" font-size="8" fill="#A9A493">${esc(chartDates[0].slice(5))}</text>
-            <text x="${W - R}" y="${H - 10}" text-anchor="end" font-size="8" fill="#A9A493">${esc(chartDates[chartDates.length - 1].slice(5))}</text>
+            ${weeks.map((w, i) => (w.rank != null ? `<circle cx="${X(i).toFixed(1)}" cy="${Yr(w.rank).toFixed(1)}" r="3" fill="#123124" stroke="#fff" stroke-width="1.2"><title>${esc(w.from)} 주 · 평균 ${w.rank}위</title></circle>` : '')).join('')}
+            ${weeks.map((w, i) => `<text x="${X(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="8" fill="${w.isNow ? '#6B1D2F' : '#A9A493'}" font-weight="${w.isNow ? '700' : '400'}">${esc(w.label)}</text>`).join('')}
+            <text x="${L - 4}" y="${T + 2}" text-anchor="end" font-size="8" fill="#A9A493">매출</text>
+            <text x="${W - R + 4}" y="${T + 2}" text-anchor="start" font-size="8" fill="#8A7C55">순위</text>
           </svg>
-          <div class="anachart__legend"><span><i class="lg lg--bar"></i>일 매출</span><span><i class="lg lg--line"></i>‘${esc(sel || '대표 키워드')}’ 순위(위로 갈수록 상위)</span></div>
+          <div class="anachart__legend">
+            <span><i class="lg lg--bar"></i>주 매출</span>
+            <span><i class="lg lg--line"></i>‘${esc(kw || '대표 키워드')}’ 주 평균 순위(위로 갈수록 상위)</span>
+            <span><i class="lg lg--bar lg--now"></i>이번 주</span>
+          </div>
         </div>`;
     } else {
-      chart = `<div class="ana-empty">📈 매출 데이터 입력 대기 중<br /><span>달력에서 날짜를 눌러 일일 매출을 2일 이상 입력하면 순위와 매출을 나란히 비교하는 그래프가 그려집니다.</span></div>`;
+      chart = `<div class="ana-empty">📈 매출 데이터 입력 대기 중<br /><span>달력에서 날짜별 매출을 입력하면 주 단위 매출 막대가, 순위가 2주 이상 쌓이면 꺾은선이 함께 그려집니다.</span></div>`;
     }
 
-    const rows = chartDates.slice(-14).reverse().map((d, i) => {
-      const v = Number(sales[d]) || 0;
-      const prevDate = chartDates[chartDates.indexOf(d) - 1];
-      const prev = prevDate ? Number(sales[prevDate]) || 0 : 0;
-      const diff = prev && v ? v - prev : null;
-      return `<tr><td>${esc(d.slice(5))}</td><td>${v ? money(v) : '—'}</td><td>${typeof rankByDate[d] === 'number' ? rankByDate[d] + '위' : '—'}</td><td class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff == null ? '—' : (diff > 0 ? '+' : '') + money(diff)}</td></tr>`;
+    // 이번 주 요일별 표 (월~일)
+    const rows = WD.map((label, i) => {
+      const d = addDays(wStart, i);
+      const ds = ymdOf(d);
+      const v = Number(salesOf(store)[ds]) || 0;
+      const pv = Number(salesOf(store)[ymdOf(addDays(d, -7))]) || 0;
+      const diff = (v && pv) ? v - pv : (v && !pv ? null : (pv && !v ? -pv : null));
+      const isToday = ymdOf(today) === ds;
+      return `<tr class="${isToday ? 'is-today' : ''}">
+        <td>${label}${isToday ? ' <span class="ana-today">오늘</span>' : ''}</td>
+        <td>${esc(ds.slice(5))}</td>
+        <td>${v ? money(v) : '—'}</td>
+        <td class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff == null ? '—' : (diff > 0 ? '+' : '') + money(diff)}</td>
+      </tr>`;
     }).join('');
+
+    const growth = mk.beforeWeek && week.sum ? ((week.sum / mk.beforeWeek - 1) * 100) : null;
 
     openModal(`
       <div class="sheet sheet--wide">
         <div class="sheet__hd">
-          <div><span class="kicker">${esc(store.shortName || store.name)} · 입력 ${allDates.length}일</span><h3>📊 매출 · 순위 분석</h3></div>
+          <div><span class="kicker">${esc(store.shortName || store.name)} · ${esc(ymdOf(wStart))} ~ ${esc(wTo)}</span><h3>📊 매출 · 순위 분석</h3></div>
           <button class="sheet__x" type="button" data-act="close" aria-label="닫기">✕</button>
         </div>
         <div class="sheet__body">
-          <div class="ana-cards">
+          <div class="ana-cards ana-cards--2">
             <div class="ana-card">
-              <span class="ana-card__k">마케팅 시작 전 일평균</span>
-              <b class="ana-card__v">${mk.before ? manwon(mk.before) + '원' : '미입력'}</b>
+              <span class="ana-card__k">마케팅 시작 전 (주간 평균)</span>
+              <b class="ana-card__v">${mk.beforeWeek ? manwon(mk.beforeWeek) + '원' : '미입력'}</b>
               <span class="ana-card__s">${mk.start ? esc(mk.start) + ' 시작' : '시작일 미지정'}</span>
             </div>
             <div class="ana-card ana-card--key">
-              <span class="ana-card__k">시작 후 일평균</span>
-              <b class="ana-card__v">${afterAvg ? manwon(afterAvg) + '원' : '대기'}</b>
-              <span class="ana-card__s">${afterDates.length}일 입력 기준</span>
-            </div>
-            <div class="ana-card">
-              <span class="ana-card__k">기간 총 매출</span>
-              <b class="ana-card__v">${afterSum ? manwon(afterSum) + '원' : '대기'}</b>
-              <span class="ana-card__s">${esc(mk.start || '전체')} ~ 오늘</span>
-            </div>
-            <div class="ana-card ${growth != null && growth >= 0 ? 'ana-card--up' : growth != null ? 'ana-card--down' : ''}">
-              <span class="ana-card__k">증감률</span>
-              <b class="ana-card__v">${growth == null ? '—' : (growth > 0 ? '+' : '') + growth.toFixed(1) + '%'}</b>
-              <span class="ana-card__s">${growth == null ? '시작 전 일평균 입력 필요' : '일평균 기준'}</span>
+              <span class="ana-card__k">이번 주 누적 매출</span>
+              <b class="ana-card__v">${week.sum ? manwon(week.sum) + '원' : '0원'}</b>
+              <span class="ana-card__s">${week.days}일 입력${growth == null ? '' : ` · 전주 기준 ${growth >= 0 ? '+' : ''}${growth.toFixed(1)}%`}</span>
             </div>
           </div>
 
           <div class="field" style="margin-top:12px">
-            <label>분석 기준 입력 — 마케팅 시작일 · 시작 전 일평균 매출</label>
+            <label>분석 기준 — 마케팅 시작일 · 시작 전 주간 평균 매출</label>
             <div class="ana-form">
               <input type="date" id="anaStart" value="${esc((mk.start || '').slice(0, 10))}" />
-              <input type="number" id="anaBefore" inputmode="numeric" step="10000" placeholder="시작 전 일평균(원)" value="${mk.before || ''}" />
+              <input type="number" id="anaBefore" inputmode="numeric" step="10000" placeholder="시작 전 주간 평균(원)" value="${mk.beforeWeek || ''}" />
               <button class="btn btn--sm btn--wine" type="button" data-act="ana-save">저장</button>
             </div>
           </div>
 
           <div class="ana-block">
-            <div class="ana-block__hd"><b>① 마케팅 전후 매출 변화</b><span>입력값 기준 자동 계산</span></div>
-            <p class="ana-note">${growth == null
-              ? '시작 전 일평균 매출을 입력하면 증감률이 계산됩니다.'
-              : `마케팅 시작 후 일평균이 <b>${growth >= 0 ? '+' : ''}${growth.toFixed(1)}%</b> ${growth >= 0 ? '증가' : '감소'}했습니다. (${manwon(mk.before)}원 → ${manwon(afterAvg)}원)`}</p>
-          </div>
-
-          <div class="ana-block">
-            <div class="ana-block__hd"><b>② 순위 ↔ 매출 비교</b><span>${sel ? '‘' + esc(sel) + '’ 기준' : '측정 키워드 없음'}</span></div>
+            <div class="ana-block__hd"><b>주 단위 매출 · 순위 추이</b><span>최근 8주</span></div>
             ${chart}
           </div>
 
           <div class="ana-block">
-            <div class="ana-block__hd"><b>③ 일별 비교표</b><span>최근 14일</span></div>
-            ${rows
-              ? `<div class="ana-table-wrap"><table class="ana-table"><thead><tr><th>날짜</th><th>매출(원)</th><th>순위</th><th>전일 대비</th></tr></thead><tbody>${rows}</tbody></table></div>`
-              : `<p class="ana-note">매출 데이터 입력 대기 중입니다. 달력에서 날짜별 매출을 입력하면 표가 채워집니다.</p>`}
+            <div class="ana-block__hd"><b>이번 주 요일별 매출 체크</b><span>${esc(wStart.getMonth() + 1)}/${esc(wStart.getDate())} ~ ${esc(wTo.slice(5))}</span></div>
+            <div class="ana-table-wrap">
+              <table class="ana-table">
+                <thead><tr><th>요일</th><th>날짜</th><th>당일 매출</th><th>전주 대비</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            ${week.sum ? '' : '<p class="ana-note" style="margin-top:7px">이번 주 매출이 아직 입력되지 않았습니다. 달력에서 날짜를 누르거나 [+ 오늘 매출 입력]을 눌러 기록해 주세요.</p>'}
           </div>
-          <p class="ana-foot">순위는 유료 광고를 제외한 진성 순위이며, 매출은 매장에서 입력한 값입니다. 표본이 적을 때는 참고용으로만 활용해 주세요.</p>
+          <p class="ana-foot">주는 월요일~일요일 기준입니다. 매출은 매장에서 입력한 값, 순위는 유료 광고를 제외한 진성 순위(주 평균)입니다. 표본이 적을 때는 참고용으로만 활용해 주세요.</p>
         </div>
         <div class="sheet__foot">
           <button class="btn btn--ghost" type="button" data-act="close">닫기</button>
-          <button class="btn btn--wine" type="button" data-act="sale-today">💰 오늘 매출 입력</button>
+          <button class="btn btn--wine" type="button" data-act="sale-today">+ 오늘 매출 입력</button>
         </div>
       </div>`);
   }
@@ -1279,10 +1411,10 @@
   function saveAnalysisMeta() {
     const store = currentStore();
     store.mktgStart = $('#anaStart').value || '';
-    store.beforeAvg = Number($('#anaBefore').value) || 0;
+    store.beforeWeek = Number($('#anaBefore').value) || 0;
     save();
     if (dbOn()) {
-      gasCall('saveStoreMeta', { email: S.session ? S.session.email : '', storeId: store.id, mktgStart: store.mktgStart, beforeAvg: store.beforeAvg })
+      gasCall('saveStoreMeta', { email: S.session ? S.session.email : '', storeId: store.id, mktgStart: store.mktgStart, beforeWeek: store.beforeWeek })
         .catch(() => {});
     }
     closeModal();
@@ -2252,6 +2384,8 @@
         case 'billing-hide-today': S.seenBilling = todayStr(); save(); closeModal(); break;
         case 'platform': S.ui.platform = t.dataset.plat; save(); renderRank(); break;
         case 'keyword': openTrend(currentStore(), t.dataset.plat, t.dataset.kw); break;
+        case 'kw-add': addKeyword(); break;
+        case 'kw-del': removeKeyword(t.dataset.kw); break;
         case 'cal-prev': case 'cal-next': shiftMonth(act === 'cal-prev' ? -1 : 1); break;
         case 'day': openDayPopup(t.dataset.date); break;
         case 'day-empty': openDayPopup(t.dataset.date); break;
