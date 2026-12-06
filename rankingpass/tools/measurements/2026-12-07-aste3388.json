@@ -1,9 +1,10 @@
 {
  "blog": "aste3388",
  "blogName": "장마키 | 장사 마스터키",
- "method": "네이버 PC 통합검색 블로그 탭(정확도순) 비로그인 · 광고 제외 · Playwright",
- "measuredAt": "2026-12-07 00:12",
+ "method": "네이버 PC 통합검색 블로그 탭(정확도순) 비로그인 · 광고 영역 없음 · Playwright/Chromium",
+ "measuredAt": "2026-12-07 00:12~00:58",
  "limit": 50,
+ "note": "1차: 1~30위 확인 / 2차: 31위 이후(60~89위까지 펼침)에서 재확인 → 31~50위 안에 든 키워드 없음",
  "keywords": 60,
  "inside": 11,
  "results": {
@@ -71,7 +72,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "수박주스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "수박주스1L": {
    "kw": "수박주스1L",
@@ -81,7 +89,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "수박주스1L",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "수박주스원액": {
    "kw": "수박주스원액",
@@ -91,7 +106,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "수박주스원액",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "업소용수박주스": {
    "kw": "업소용수박주스",
@@ -101,7 +123,14 @@
    "post": null,
    "pooled": 29,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "업소용수박주스",
+    "page2": 57,
+    "rank": null,
+    "note": "31~87위 안에 없음"
+   }
   },
   "카페수박주스": {
    "kw": "카페수박주스",
@@ -111,7 +140,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "카페수박주스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "냉동수박주스": {
    "kw": "냉동수박주스",
@@ -121,7 +157,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동수박주스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "수박주스베이스": {
    "kw": "수박주스베이스",
@@ -131,7 +174,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "수박주스베이스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "망고주스1L": {
    "kw": "망고주스1L",
@@ -141,7 +191,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "망고주스1L",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "파인애플주스1L": {
    "kw": "파인애플주스1L",
@@ -151,7 +208,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "파인애플주스1L",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "토마토주스1L": {
    "kw": "토마토주스1L",
@@ -161,7 +225,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "토마토주스1L",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "라임주스1L": {
    "kw": "라임주스1L",
@@ -171,7 +242,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "라임주스1L",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "용과주스1L": {
    "kw": "용과주스1L",
@@ -181,7 +259,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "용과주스1L",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "냉동아보카도": {
    "kw": "냉동아보카도",
@@ -191,7 +276,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동아보카도",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "아보카도다이스": {
    "kw": "아보카도다이스",
@@ -201,7 +293,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "아보카도다이스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "아보카도다이스1kg": {
    "kw": "아보카도다이스1kg",
@@ -211,7 +310,14 @@
    "post": null,
    "pooled": 29,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "아보카도다이스1kg",
+    "page2": 57,
+    "rank": null,
+    "note": "31~87위 안에 없음"
+   }
   },
   "업소용아보카도": {
    "kw": "업소용아보카도",
@@ -221,7 +327,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "업소용아보카도",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "망고다이스": {
    "kw": "망고다이스",
@@ -231,7 +344,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "망고다이스",
+    "page2": 0,
+    "rank": null,
+    "note": "31위 이후 결과 없음"
+   }
   },
   "냉동망고다이스": {
    "kw": "냉동망고다이스",
@@ -241,7 +361,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동망고다이스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "아이스망고다이스": {
    "kw": "아이스망고다이스",
@@ -251,7 +378,14 @@
    "post": null,
    "pooled": 29,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "아이스망고다이스",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "업소용냉동망고": {
    "kw": "업소용냉동망고",
@@ -261,7 +395,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "업소용냉동망고",
+    "page2": 57,
+    "rank": null,
+    "note": "31~87위 안에 없음"
+   }
   },
   "생선까스": {
    "kw": "생선까스",
@@ -271,7 +412,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "생선까스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "업소용생선까스": {
    "kw": "업소용생선까스",
@@ -281,7 +429,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "업소용생선까스",
+    "page2": 59,
+    "rank": null,
+    "note": "31~89위 안에 없음"
+   }
   },
   "냉동생선까스": {
    "kw": "냉동생선까스",
@@ -291,7 +446,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동생선까스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "대용량생선까스": {
    "kw": "대용량생선까스",
@@ -301,7 +463,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "대용량생선까스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "급식생선까스": {
    "kw": "급식생선까스",
@@ -311,7 +480,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "급식생선까스",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "생선까스도매": {
    "kw": "생선까스도매",
@@ -321,7 +497,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "생선까스도매",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "생선까스2.5kg": {
    "kw": "생선까스2.5kg",
@@ -331,7 +514,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "생선까스2.5kg",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "메로구이도매": {
    "kw": "메로구이도매",
@@ -341,7 +531,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "메로구이도매",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "업소용메로": {
    "kw": "업소용메로",
@@ -351,7 +548,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "업소용메로",
+    "page2": 57,
+    "rank": null,
+    "note": "31~87위 안에 없음"
+   }
   },
   "오만둥이": {
    "kw": "오만둥이",
@@ -361,7 +565,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "오만둥이",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "오만둥이10kg": {
    "kw": "오만둥이10kg",
@@ -371,7 +582,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "오만둥이10kg",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "절단쭈꾸미": {
    "kw": "절단쭈꾸미",
@@ -381,7 +599,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "절단쭈꾸미",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "업소용쭈꾸미": {
    "kw": "업소용쭈꾸미",
@@ -391,7 +616,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "업소용쭈꾸미",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "쭈꾸미도매": {
    "kw": "쭈꾸미도매",
@@ -401,7 +633,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "쭈꾸미도매",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "낙지다리": {
    "kw": "낙지다리",
@@ -411,7 +650,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "낙지다리",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "낙지다리도매": {
    "kw": "낙지다리도매",
@@ -421,7 +667,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "낙지다리도매",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "바지락살": {
    "kw": "바지락살",
@@ -431,7 +684,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "바지락살",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "바지락살10kg": {
    "kw": "바지락살10kg",
@@ -441,7 +701,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "바지락살10kg",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "가오리날개": {
    "kw": "가오리날개",
@@ -451,7 +718,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "가오리날개",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "냉동꽃게10kg": {
    "kw": "냉동꽃게10kg",
@@ -461,7 +735,14 @@
    "post": null,
    "pooled": 29,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동꽃게10kg",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "업소용냉동꽃게": {
    "kw": "업소용냉동꽃게",
@@ -485,7 +766,14 @@
    "post": null,
    "pooled": 28,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동꽃게도매",
+    "page2": 57,
+    "rank": null,
+    "note": "31~87위 안에 없음"
+   }
   },
   "통꽃게4kg": {
    "kw": "통꽃게4kg",
@@ -495,7 +783,14 @@
    "post": null,
    "pooled": 8,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "통꽃게4kg",
+    "page2": 0,
+    "rank": null,
+    "note": "31위 이후 결과 없음"
+   }
   },
   "절단꽃게도매": {
    "kw": "절단꽃게도매",
@@ -505,7 +800,14 @@
    "post": null,
    "pooled": 28,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "절단꽃게도매",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "황게도매": {
    "kw": "황게도매",
@@ -515,7 +817,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "황게도매",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "냉동아구": {
    "kw": "냉동아구",
@@ -553,7 +862,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "아구도매",
+    "page2": 58,
+    "rank": null,
+    "note": "31~88위 안에 없음"
+   }
   },
   "손질아구": {
    "kw": "손질아구",
@@ -591,7 +907,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "순살아구",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "업소용오징어": {
    "kw": "업소용오징어",
@@ -615,7 +938,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "냉동오징어",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "할복오징어": {
    "kw": "할복오징어",
@@ -639,7 +969,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "솔방울오징어",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   },
   "원양오징어": {
    "kw": "원양오징어",
@@ -649,7 +986,14 @@
    "post": null,
    "pooled": 30,
    "status": 200,
-   "measuredAt": null
+   "measuredAt": null,
+   "p2done": true,
+   "p2": {
+    "kw": "원양오징어",
+    "page2": 30,
+    "rank": null,
+    "note": "31~60위 안에 없음"
+   }
   }
  }
 }
