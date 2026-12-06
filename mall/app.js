@@ -273,14 +273,22 @@
   if (dClose) dClose.addEventListener('click', closeDrawer);
   if (ov) ov.addEventListener('click', function () { closeDrawer(); closeModal(); });
 
+  function openOrderView() {
+    var target = $('#order');
+    var shop = $('.shop');
+    if (shop) shop.hidden = true;
+    if (target) target.hidden = false;
+    if (crumbPath) crumbPath.textContent = '주문 · 결제';
+    if (crumbTitle) crumbTitle.textContent = '주문서';
+    if (crumbCount) crumbCount.textContent = '';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setTimeout(function () { var f = $('#o-name'); if (f) f.focus({ preventScroll: true }); }, 60);
+  }
+
   var cartSubmit = $('#cartSubmit');
   if (cartSubmit) cartSubmit.addEventListener('click', function () {
     closeDrawer();
-    var target = $('#order');
-    if (!target) return;
-    var y = target.getBoundingClientRect().top + window.scrollY - 80;
-    window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
-    setTimeout(function () { var f = $('#o-name'); if (f) f.focus({ preventScroll: true }); }, reduce ? 0 : 520);
+    openOrderView();
   });
 
   var mbOrder = $('#mbarOrder');
@@ -402,8 +410,8 @@
     var isNotice = (key === 'notice');
     if (viewAbout) viewAbout.hidden = !isAbout;
     if (viewNotice) viewNotice.hidden = !isNotice;
-    if (shopSec) shopSec.hidden = (isAbout || isNotice);
-    if (orderSec) orderSec.hidden = (isAbout || isNotice);
+    if (shopSec) shopSec.hidden = false;
+    if (orderSec) orderSec.hidden = true;
 
     if (isAbout || isNotice) {
       if (crumbCount) crumbCount.textContent = isAbout ? '기업 소개' : '공지 4건';
@@ -1418,12 +1426,7 @@
   }
 
   function goOrder() {
-    var target = $('#order');
-    if (!target) return;
-    var y = target.getBoundingClientRect().top + window.scrollY - 80;
-    try { window.scrollTo({ top: y < 0 ? 0 : y, behavior: 'instant' }); }
-    catch (e) { window.scrollTo(0, y < 0 ? 0 : y); }
-    setTimeout(function () { var f = $('#o-name'); if (f) f.focus({ preventScroll: true }); }, 60);
+    openOrderView();
   }
 
   var dtBackBtn = $('#dtBack');
