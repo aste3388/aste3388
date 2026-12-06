@@ -458,7 +458,11 @@
       </button>
       <p class="login-hint">가맹 등록된 Google 계정으로만 내 매장 화면이 열립니다.</p>
       <p class="login-hint js-sync-chip" style="margin-top:6px;font-size:11px" hidden></p>
-      <p class="login-hint" style="margin-top:10px;font-size:11px;color:#8E8A7C">가맹 문의 · 아성투에버 고객센터 (평일 10:00~18:00)</p>`;
+      <div class="login-contact">
+        <p class="login-contact__title">도입 문의 · 유한회사 아성투에버</p>
+        <p class="login-contact__row">상담 시간 <b>09:00 ~ 18:00</b></p>
+        <p class="login-contact__row">문의 번호 <a href="tel:01028292837"><b>010-2829-2837</b> (한성욱 대표)</a></p>
+      </div>`;
   }
 
   function renderOnboard() {
