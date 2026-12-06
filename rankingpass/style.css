@@ -333,6 +333,9 @@ ul { padding: 0; list-style: none; }
 .site-foot__acct { color: #7B7566; }
 .site-foot__copy { margin-top: 6px; font-size: 10.5px; color: #A5A091; }
 .site-foot--tight { margin-top: 14px; }
+.site-foot a { color: inherit; text-decoration: none; }
+.site-foot a:hover,
+.site-foot a:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ============================================================
    매장 메인
