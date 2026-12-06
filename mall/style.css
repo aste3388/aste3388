@@ -1257,3 +1257,31 @@ input[readonly]{background:var(--bg-soft)!important;color:var(--ink)}
 }
 .langbtn.is-en{background:var(--green);color:#fff;border-color:var(--green)}
 @media (max-width:900px){.langbtn{padding:5px 8px;font-size:11px}}
+
+/* === 6대 카테고리 반응형 개편 (2026-12-06) === */
+.mnav__grid--6 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mnav__grid--6 .mchip {
+  text-align: center;
+  padding: 10px 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+@media (min-width: 960px) {
+  .mnav { display: none !important; }
+}
+@media (max-width: 959px) {
+  .hd__motto { display: none !important; }
+  .grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  .card__body { padding: 10px !important; }
+  .card__name { font-size: 13.5px !important; line-height: 1.35 !important; }
+  .card__spec { font-size: 11px !important; }
+  .price { font-size: 14px !important; }
+}

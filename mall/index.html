@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://aste3388.github.io/aste3388/mall/" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="style.css?v=20261206b" />
+<link rel="stylesheet" href="style.css?v=20261206c" />
 </head>
 <body>
 
@@ -25,7 +25,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <span>카테고리</span>
       </button>
-      <a class="brand" href="#top" aria-label="장사 마스터키 자사몰 홈">
+      <a class="brand" href="#top" data-nav="all" aria-label="장사 마스터키 자사몰 홈">
       <img class="brand__symbol" src="assets/jangsa-symbol.webp" alt="" aria-hidden="true" width="320" height="320" />
       <span class="brand__txt">
         <strong class="brand__name">장사 마스터키 <span class="brand__mall">자사몰</span></strong>
@@ -48,134 +48,51 @@
 </header>
 
 
-<!-- ============ 상시 입금 계좌 바 ============ -->
-<div class="acctbar" aria-label="입금 계좌 안내">
-  <div class="wrap acctbar__in">
-    <div class="acctbar__item">
-      <span class="acctbar__tag">법인 · 과세</span>
-      <strong>NH농협 355-0053-2515-23</strong>
-      <span>유한회사 아성투에버</span>
-    </div>
-    <span class="acctbar__sep" aria-hidden="true">|</span>
-    <div class="acctbar__item">
-      <span class="acctbar__tag is-wine">개인 · 면세</span>
-      <strong>신협 132-100-980257</strong>
-      <span>아성투에버 무역 (예금주 한성욱)</span>
-    </div>
-    <span class="acctbar__tax">세금계산서 · 매월 1일~말일 매출 → <b>익월 5일 일괄 발행</b></span>
-  </div>
-</div>
-
-<!-- ============ 모바일 상단 광고 / 브랜드 배너 ============ -->
-<section class="mbanner" id="mobAdBanner" aria-label="브랜드 및 프로모션 배너">
-  <div class="mbanner__card">
-    <span class="mbanner__tag">ASUNGTWOEVER · BRAND</span>
-    <strong class="mbanner__title">혼자 버티던 장사는 이제 그만,<br>함께 여는 내일로</strong>
-    <p class="mbanner__sub">마케팅 교육 · AI 자동화 · 식자재 최저가 직공급</p>
-  </div>
-</section>
-
-<!-- ============ 모바일 대분류 · 소분류 카테고리 ============ -->
-<nav class="mnav" id="top" aria-label="모바일 카테고리">
-  <div class="mnav__grid mnav__grid--4">
-    <button class="mchip is-on" type="button" data-nav="notice">공지사항</button>
-    <button class="mchip" type="button" data-nav="about">기업 소개</button>
+<!-- ============ 모바일 6대 카테고리 (상품 중심) ============ -->
+<nav class="mnav" id="top" aria-label="상품 카테고리">
+  <div class="mnav__grid mnav__grid--6">
+    <button class="mchip" type="button" data-nav="sub:농산품">농산품</button>
+    <button class="mchip" type="button" data-nav="sub:수산품">수산품</button>
+    <button class="mchip" type="button" data-nav="sub:축산품">축산품</button>
+    <button class="mchip" type="button" data-nav="sub:가공식품">가공식품</button>
+    <button class="mchip" type="button" data-nav="sub:잡화">잡화</button>
     <button class="mchip" type="button" data-nav="academy">아카데미</button>
-    <button class="mchip mchip--has" type="button" data-nav="fnb" data-mgroup="fnb">종합식자재 <span class="mchip__arr">▾</span></button>
-  </div>
-  <div class="msub" id="mobSubWrap" hidden>
-    <div class="msub__group" data-msub="fnb" hidden>
-      <button type="button" class="msub__btn" data-nav="fnb">종합식자재 전체</button>
-      <button type="button" class="msub__btn" data-nav="sub:농산품">농산품</button>
-      <button type="button" class="msub__btn" data-nav="sub:수산품">수산품</button>
-      <button type="button" class="msub__btn" data-nav="sub:축산품">축산품</button>
-      <button type="button" class="msub__btn" data-nav="sub:공산품">공산품</button>
-      <button type="button" class="msub__btn" data-nav="sub:가공식품">가공식품</button>
-      <button type="button" class="msub__btn" data-nav="sub:잡화">잡화</button>
-    </div>
   </div>
 </nav>
 
 <div class="side-dim" id="sideDim" hidden></div>
 
 <div class="wrap mall">
-  <!-- ============ 좌측 대분류 · 소분류 사이드바 ============ -->
-  <aside class="side" id="side" aria-label="자사몰 카테고리">
+  <!-- ============ PC 좌측 6대 카테고리 사이드바 ============ -->
+  <aside class="side" id="side" aria-label="상품 카테고리">
     <div class="side__hd">
-      <strong>전체 메뉴</strong>
+      <strong>카테고리</strong>
       <button class="side__x" id="sideClose" type="button" aria-label="메뉴 닫기">✕</button>
     </div>
 
     <div class="side__body">
-      <!-- 최상단 소개/공지 -->
       <div class="side__top">
-        <button class="slink" type="button" data-nav="about">
-          <span>장사 마스터키 · 기업 소개</span>
-          <em class="sbadge">소개</em>
+        <button class="slink is-on" type="button" data-nav="all">
+          <span>전체 상품</span>
         </button>
-        <button class="slink is-on" type="button" data-nav="notice">
-          <span>공지사항</span>
-          <em class="sbadge sbadge--wine">NEW</em>
+        <button class="slink" type="button" data-nav="sub:농산품">
+          <span>1. 농산품</span>
         </button>
-      </div>
-
-      <!-- 대분류 1: 교육 -->
-      <div class="sgroup is-open" data-group-box="edu">
-        <div class="sgroup__hd">
-          <button class="sgroup__go" type="button" data-nav="edu">
-            <span class="sgroup__k">교육</span>
-            <em class="sgroup__cnt">2</em>
-          </button>
-          <button class="sgroup__tog" type="button" aria-label="교육 소분류 접기/펼치기" aria-expanded="true">▾</button>
-        </div>
-        <div class="sgroup__sub">
-          <button class="ssub" type="button" data-nav="sub:edu-academy">아카데미 <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:edu-monthly">월간 특강 <em>1</em></button>
-        </div>
-      </div>
-
-      <!-- 대분류 2: F&B -->
-      <div class="sgroup is-open" data-group-box="fnb">
-        <div class="sgroup__hd">
-          <button class="sgroup__go" type="button" data-nav="fnb">
-            <span class="sgroup__k">종합식자재</span>
-            <em class="sgroup__cnt">18</em>
-          </button>
-          <button class="sgroup__tog" type="button" aria-label="F&B 소분류 접기/펼치기" aria-expanded="true">▾</button>
-        </div>
-        <div class="sgroup__sub">
-          <button class="ssub" type="button" data-nav="sub:fnb-sea">수산물 <em>10</em></button>
-          <button class="ssub" type="button" data-nav="sub:fnb-meat">축산물 <em>2</em></button>
-          <button class="ssub" type="button" data-nav="sub:fnb-agri">농산물 <em>2</em></button>
-          <button class="ssub" type="button" data-nav="sub:fnb-sauce">소스류 <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:fnb-mealkit">밀키트 <em>2</em></button>
-          <button class="ssub" type="button" data-nav="sub:fnb-cafe">카페 <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:fnb-bakery">베이커리 <em>1</em></button>
-        </div>
-      </div>
-
-      <!-- 대분류 3: 마스터 패스 -->
-      <div class="sgroup is-open" data-group-box="pass">
-        <div class="sgroup__hd">
-          <button class="sgroup__go" type="button" data-nav="pass">
-            <span class="sgroup__k">마스터 패스</span>
-            <em class="sgroup__cnt">12</em>
-          </button>
-          <button class="sgroup__tog" type="button" aria-label="마스터 패스 소분류 접기/펼치기" aria-expanded="true">▾</button>
-        </div>
-        <div class="sgroup__sub">
-          <button class="ssub" type="button" data-nav="sub:pass-all">올인원 · 수료생 특전 <em>2</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-biz">비즈패스 BizPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-rank">랭킹패스 RankingPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-local">로컬패스 LocalPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-check">체크패스 CheckPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-walk">워킹패스 WorkingPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-insu">인슈패스 InsurePass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-art">아트패스 ArtPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-sign">싸인패스 SignPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-music">뮤직패스 MusicPass <em>1</em></button>
-          <button class="ssub" type="button" data-nav="sub:pass-mind">마인드패스 MindPass <em>1</em></button>
-        </div>
+        <button class="slink" type="button" data-nav="sub:수산품">
+          <span>2. 수산품</span>
+        </button>
+        <button class="slink" type="button" data-nav="sub:축산품">
+          <span>3. 축산품</span>
+        </button>
+        <button class="slink" type="button" data-nav="sub:가공식품">
+          <span>4. 가공식품</span>
+        </button>
+        <button class="slink" type="button" data-nav="sub:잡화">
+          <span>5. 잡화</span>
+        </button>
+        <button class="slink" type="button" data-nav="academy">
+          <span>6. 아카데미</span>
+        </button>
       </div>
     </div>
 
@@ -183,9 +100,7 @@
       <div class="csbox">
         <span class="csbox__eyebrow">CUSTOMER CENTER</span>
         <strong>고객센터</strong>
-        <div class="csbox__blank" aria-label="고객센터 전화번호 개통 준비 중">031 - ____ - ____</div>
-        <p class="csbox__sub">대표 유선번호 개통 준비 중</p>
-        <button class="csbox__talk" type="button" data-open-talk>💬 자사몰 톡 문의 남기기</button>
+        <button class="csbox__talk" type="button" data-open-talk>💬 1:1 상품 문의</button>
       </div>
     </div>
   </aside>
@@ -195,115 +110,12 @@
     <div class="crumbbar">
       <div class="crumbbar__l">
         <span class="crumbbar__path" id="crumbPath">전체 상품</span>
-        <h1 class="crumbbar__title" id="crumbTitle">전체 상품 32종</h1>
+        <h1 class="crumbbar__title" id="crumbTitle">전체 상품</h1>
       </div>
       <div class="crumbbar__r">
-        <span class="crumbbar__cnt" id="crumbCount">32개</span>
+        <span class="crumbbar__cnt" id="crumbCount"></span>
       </div>
     </div>
-
-    <!-- ============ 뷰 1: 장사 마스터키 · 기업 소개 ============ -->
-    <section class="infoview" id="viewAbout" hidden aria-label="장사 마스터키 기업 소개">
-      <div class="info-hero">
-        <span class="info-eyebrow">ASUNG TWOEVER × JANGMAKI</span>
-        <h2>유한회사 아성투에버는<br>식자재 제조·유통·풀필먼트 본업 기업입니다.</h2>
-        <p>마케팅 교육과 AI 자동화 시스템은 사장님의 매장을 키우기 위한 창구이며, 당사의 본업은 <strong>국내산 수산물·60여 종 특제 소스·주류 OEM·2만여 품목 식자재를 업계 최저 단가로 다이렉트 공급</strong>하는 제조·유통 인프라입니다.</p>
-      </div>
-
-      <div class="info-grid">
-        <article class="info-card">
-          <span class="info-card__n">01 · 수산물 · 갑각류</span>
-          <h3>연평도 꽃게 · 제주 황금꽃게 직공급</h3>
-          <p>조업·급랭·소분·게장 가공까지 전 과정을 직접 관리해 중간 마진 없이 업소용 원물과 소분 상품을 공급합니다.</p>
-        </article>
-        <article class="info-card">
-          <span class="info-card__n">02 · 소스 · 밀키트 OEM</span>
-          <h3>60여 종 특제 소스 &amp; 맞춤 레시피</h3>
-          <p>업소용 특제 소스 60여 종 유통부터 매장 전용 소스·게장·밀키트 소량(MOQ) 맞춤 OEM까지 지원합니다.</p>
-        </article>
-        <article class="info-card">
-          <span class="info-card__n">03 · 2만 품목 풀필먼트</span>
-          <h3>삼성웰스토리 연계 전국 직배송</h3>
-          <p>농·축·수산·공산·냉동·카페·베이커리 약 20,000여 품목을 한 창구에서 통합 발주·공급합니다.</p>
-        </article>
-        <article class="info-card">
-          <span class="info-card__n">04 · 장마키 AI 자동화</span>
-          <h3>마케팅 자주국방 · 10대 마스터 패스</h3>
-          <p>정규 4일·원데이 클래스와 10대 마스터 패스로 대행사 의존을 끊고, 물류 계약 시 VIP 최저 단가 혜택을 드립니다.</p>
-        </article>
-      </div>
-
-      <div class="info-actions">
-        <button class="btn btn--green" type="button" data-nav="edu">교육 프로그램 보기</button>
-        <button class="btn btn--wine" type="button" data-nav="fnb">F&amp;B 상품 둘러보기</button>
-        <a class="btn btn--line" href="#contact">제안 · 업무협약 문의</a>
-      </div>
-    </section>
-
-    <!-- ============ 뷰 2: 공지사항 (초기 첫 화면) ============ -->
-    <section class="infoview" id="viewNotice" aria-label="공지사항 및 결제 안내">
-      <div class="notice-panel">
-        <div class="notice-panel__hd">
-          <div>
-            <span class="notice-panel__eyebrow">NOTICE</span>
-            <h2>공지사항</h2>
-          </div>
-          <span class="notice-panel__cnt">총 4건</span>
-        </div>
-        <ul class="nlist">
-          <li class="nlist__row">
-            <span class="nlist__date">2026.12.05</span>
-            <span class="nlist__cat is-wine">모집</span>
-            <strong class="nlist__title">장마키 셀프 마케팅 원데이(금) · 정규 4일(월~목) 매주 실시간 ZOOM 개강 안내</strong>
-            <span class="nlist__note">수료생 패스 10% 특전</span>
-          </li>
-          <li class="nlist__row">
-            <span class="nlist__date">2026.12.05</span>
-            <span class="nlist__cat">VIP</span>
-            <strong class="nlist__title">아성투에버 물류·유통 계약 시 VIP 승격 및 업계 최저 단가 다이렉트 공급</strong>
-            <span class="nlist__note">물류사업부</span>
-          </li>
-          <li class="nlist__row">
-            <span class="nlist__date">2026.12.05</span>
-            <span class="nlist__cat">정산</span>
-            <strong class="nlist__title">전자세금계산서 · 계산서 발행 기준 안내 (매월 1일~말일 매출 → 익월 5일 일괄 발행)</strong>
-            <span class="nlist__note">재무 · 정산</span>
-          </li>
-          <li class="nlist__row">
-            <span class="nlist__date">2026.12.05</span>
-            <span class="nlist__cat">입고</span>
-            <strong class="nlist__title">종합식자재 수산물 · 축산물 · 농산물 · 소스 · 밀키트 · 카페 · 베이커리 B2B 견적 창구 오픈</strong>
-            <span class="nlist__note">산지 · OEM</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- 공지사항 하단: 법인(과세) / 개인(면세) 결제 계좌 및 세금계산서 일괄 발행 안내 -->
-      <div class="payguide">
-        <div class="payguide__hd">
-          <h3>결제 계좌 및 세금계산서 발행 안내</h3>
-          <p>품목의 과세 · 면세 구분에 따라 입금 계좌가 분리 운영됩니다.</p>
-        </div>
-        <div class="payguide__grid">
-          <div class="paycard">
-            <span class="paycard__badge">과세 품목 · 법인 계좌</span>
-            <h4>유한회사 아성투에버</h4>
-            <p class="paycard__acct">NH농협 <strong>355-0053-2515-23</strong></p>
-            <p class="paycard__scope">교육(아카데미·월간특강) · 마스터 패스 · 소스류 · 밀키트 · 카페 · 베이커리</p>
-          </div>
-          <div class="paycard is-personal">
-            <span class="paycard__badge is-wine">면세 품목 · 개인 계좌</span>
-            <h4>아성투에버 무역 (개인사업자)</h4>
-            <p class="paycard__acct">신협 <strong>132-100-980257</strong> <span class="paycard__holder">(예금주 한성욱)</span></p>
-            <p class="paycard__scope">수산물 원물 · 축산물 원물 · 농산물 원물 등 면세 농축수산물</p>
-          </div>
-        </div>
-        <div class="payguide__tax">
-          <strong>세금계산서 · 계산서 일괄 발행 안내</strong>
-          <span>매월 1일부터 말일까지의 거래 매출은 <b>다음 달(익월) 5일</b>에 일괄 발행됩니다. 주문서 작성 시 사업자등록번호와 수령 이메일을 꼭 남겨 주세요.</span>
-        </div>
-      </div>
-    </section>
 
   <!-- ============ 상품 ============ -->
   <section class="shop" aria-label="상품">
@@ -1108,6 +920,6 @@
 </section>
 
 <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-<script src="app.js?v=20261206b"></script>
+<script src="app.js?v=20261206c"></script>
 </body>
 </html>
