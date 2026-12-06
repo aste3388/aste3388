@@ -1322,14 +1322,16 @@
           <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주 단위 매출과 대표 키워드 순위 추이">
             ${weeks.map((w, i) => (w.sum ? `<rect x="${(X(i) - bw * 0.3).toFixed(1)}" y="${Ys(w.sum).toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${(H - B - Ys(w.sum)).toFixed(1)}" rx="3" fill="${w.isNow ? '#6B1D2F' : '#C9A449'}" opacity="${w.isNow ? '.95' : '.8'}"><title>${esc(w.from)}~${esc(w.to)} · ${money(w.sum)}원</title></rect>` : '')).join('')}
             ${pts.length >= 2 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#123124" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
-            ${weeks.map((w, i) => (w.rank != null ? `<circle cx="${X(i).toFixed(1)}" cy="${Yr(w.rank).toFixed(1)}" r="3" fill="#123124" stroke="#fff" stroke-width="1.2"><title>${esc(w.from)} 주 · 평균 ${w.rank}위</title></circle>` : '')).join('')}
+            ${pts.length >= 2 ? weeks.map((w, i) => (w.rank != null ? `<circle cx="${X(i).toFixed(1)}" cy="${Yr(w.rank).toFixed(1)}" r="3" fill="#123124" stroke="#fff" stroke-width="1.2"><title>${esc(w.from)} 주 · 평균 ${w.rank}위</title></circle>` : '')).join('') : ''}
             ${weeks.map((w, i) => `<text x="${X(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="8" fill="${w.isNow ? '#6B1D2F' : '#A9A493'}" font-weight="${w.isNow ? '700' : '400'}">${esc(w.label)}</text>`).join('')}
             <text x="${L - 4}" y="${T + 2}" text-anchor="end" font-size="8" fill="#A9A493">매출</text>
             <text x="${W - R + 4}" y="${T + 2}" text-anchor="start" font-size="8" fill="#8A7C55">순위</text>
           </svg>
           <div class="anachart__legend">
             <span><i class="lg lg--bar"></i>주 매출</span>
-            <span><i class="lg lg--line"></i>‘${esc(kw || '대표 키워드')}’ 주 평균 순위(위로 갈수록 상위)</span>
+            ${pts.length >= 2
+              ? `<span><i class="lg lg--line"></i>‘${esc(kw || '대표 키워드')}’ 주 평균 순위(위로 갈수록 상위)</span>`
+              : `<span class="anachart__wait">순위 선은 2주 이상 측정되면 표시됩니다${kw ? ` (‘${esc(kw)}’ 현재 ${esc((numeric[0] || {}).rank + '위')})` : ''}</span>`}
             <span><i class="lg lg--bar lg--now"></i>이번 주</span>
           </div>
         </div>`;

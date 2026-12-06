@@ -1261,3 +1261,5 @@ ul { padding: 0; list-style: none; }
   .kwbar input { flex-basis: 100%; }
   .kwbar__cnt { margin-left: auto; }
 }
+
+.anachart__wait { color: #8A7C55; }
