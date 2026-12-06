@@ -1261,6 +1261,11 @@
             <div><dt>평균 순위</dt><dd>${avg ? avg + '위' : '—'}</dd></div>
           </dl>
           ${graph}
+          ${item.logNo ? `<a class="kwpost" href="https://blog.naver.com/${esc((store.blogId || 'aste3388'))}/${esc(item.logNo)}" target="_blank" rel="noopener">
+            <span class="kwpost__tag">측정된 글</span>
+            <span class="kwpost__title">${esc(item.title || '블로그 글 보기')}</span>
+            <span class="kwpost__go">열기 ↗</span>
+          </a>` : ''}
           <p style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6">순위는 같은 시간대·같은 지역 기준으로 측정해 Google Sheets [키워드_순위] 탭에 기록합니다. 측정되지 않은 날은 값을 채우지 않습니다.</p>
           <div class="kwdel-row">
             <button class="btn btn--sm btn--kwdanger" type="button" data-act="kw-del" data-kw="${esc(kw)}">🗑 이 키워드 삭제</button>

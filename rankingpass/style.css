@@ -1391,3 +1391,20 @@ ul { padding: 0; list-style: none; }
   .rank--blog .kw { padding: 6px 7px; }
   .rank__only { padding: 8px 11px; font-size: 12px; }
 }
+
+/* 추이 팝업 — 측정된 글 링크 */
+.kwpost {
+  display: flex; align-items: center; gap: 7px; margin-top: 10px;
+  padding: 9px 11px; border-radius: 9px; text-decoration: none;
+  background: #FBF6E9; border: 1px solid #EADFC2;
+}
+.kwpost__tag {
+  flex: none; font-size: 9.5px; font-weight: 900; letter-spacing: -0.02em;
+  color: #F0DFB4; background: var(--green); border-radius: 5px; padding: 3px 6px;
+}
+.kwpost__title {
+  flex: 1 1 auto; min-width: 0; font-size: 11.5px; font-weight: 700; color: var(--ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.kwpost__go { flex: none; font-size: 10.5px; font-weight: 900; color: var(--wine); }
+.kwpost:hover { border-color: var(--gold); }
