@@ -319,28 +319,63 @@
 
   let filePayload = null;
 
+  /** 휴대폰 사진(수 MB)을 저장 가능한 크기로 줄인다 — localStorage 5MB 한도 대응 */
+  function shrinkImage(file, cb) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1500;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      cb(c.toDataURL('image/jpeg', 0.82), 'image/jpeg');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); cb(null, file.type); };
+    img.src = url;
+  }
+
   function bindOnboard(store) {
     const form = $('#onboardForm');
     if (!form) return;
+    filePayload = null;
     const file = $('#onbFile');
     $('[data-act="pick-file"]', form).addEventListener('click', () => file.click());
     file.addEventListener('change', () => {
       const f = file.files && file.files[0];
       if (!f) return;
-      if (f.size > 10 * 1024 * 1024) { showErr('파일은 10MB 이하만 첨부할 수 있습니다.'); return; }
-      const reader = new FileReader();
-      reader.onload = () => {
-        filePayload = { name: f.name, type: f.type, dataUrl: reader.result };
-        $('#onbName').innerHTML = `${esc(f.name)}<span>${(f.size / 1024).toFixed(0)}KB · 첨부 완료</span>`;
+      const isImage = f.type.indexOf('image') === 0;
+      if (isImage && f.size > 20 * 1024 * 1024) { showErr('사진은 20MB 이하만 첨부할 수 있습니다.'); return; }
+      if (!isImage && f.size > 3 * 1024 * 1024) { showErr('PDF는 3MB 이하만 첨부할 수 있습니다.'); return; }
+
+      const apply = (dataUrl, type) => {
+        filePayload = { name: f.name, type, dataUrl };
+        $('#onbName').innerHTML = `${esc(f.name)}<span>첨부 완료 · 자동 최적화</span>`;
         const thumb = $('#onbThumb');
-        if (f.type.indexOf('image') === 0) thumb.innerHTML = `<img src="${reader.result}" alt="사업자등록증 미리보기" />`;
+        if (isImage) thumb.innerHTML = `<img src="${dataUrl}" alt="사업자등록증 미리보기" />`;
         else thumb.innerHTML = '📕';
-        $('#onbPreview').innerHTML = f.type.indexOf('image') === 0
-          ? `<div style="margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-height:180px"><img src="${reader.result}" alt="사업자등록증 미리보기" style="width:100%;object-fit:contain;max-height:180px" /></div>`
+        $('#onbPreview').innerHTML = isImage
+          ? `<div style="margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-height:180px"><img src="${dataUrl}" alt="사업자등록증 미리보기" style="width:100%;object-fit:contain;max-height:180px" /></div>`
           : `<p class="field__hint">PDF 파일이 첨부되었습니다. 미리보기는 등록 후 [사업자증 보기]에서 확인할 수 있습니다.</p>`;
         showErr('');
       };
-      reader.readAsDataURL(f);
+
+      if (isImage) {
+        shrinkImage(f, (dataUrl, type) => {
+          if (!dataUrl) { showErr('이미지를 읽을 수 없습니다. 다른 파일로 시도해 주세요.'); return; }
+          apply(dataUrl, type);
+        });
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => apply(reader.result, f.type);
+        reader.onerror = () => showErr('파일을 읽을 수 없습니다. 다시 시도해 주세요.');
+        reader.readAsDataURL(f);
+      }
     });
 
     form.addEventListener('submit', (e) => {
