@@ -1085,12 +1085,6 @@ ul { padding: 0; list-style: none; }
   margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; word-break: keep-all;
 }
 .rank__foot b { color: var(--green); }
-.rank__edit {
-  flex: none; border: 1px solid var(--line); background: #FCFAF4; color: var(--ink-2);
-  border-radius: 8px; padding: 5px 10px; font-size: 10.5px; font-weight: 900; letter-spacing: -.03em;
-}
-.rank__edit:hover { border-color: var(--gold); background: #FBF6E9; }
-.rank__edit.is-on { background: var(--green); border-color: var(--gold); color: #F0DFB4; }
 .kwdel-row { display: flex; justify-content: flex-end; margin-top: 12px; }
 .btn--kwdanger {
   border: 1px solid #E7C9C4; background: #FDF5F3; color: var(--wine);
@@ -1246,6 +1240,12 @@ ul { padding: 0; list-style: none; }
   font-size: 13px; line-height: 1; color: #B3AC9B; background: #F4F1E6; border: 1px solid var(--line-2);
 }
 .rank--editing .kw__del { display: inline-flex; }
+/* 삭제 모드에서도 이름이 잘리지 않게 — 줄임(클램프)을 풀고 자연스럽게 줄바꿈 */
+.rank--editing .kw { align-items: center; }
+.rank--editing .kw__name {
+  display: block; overflow: visible;
+  -webkit-line-clamp: none; -webkit-box-orient: initial;
+}
 .kw__del:hover { color: #fff; background: var(--wine); border-color: var(--wine); }
 .kwbar { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
 .kwbar input {
@@ -1254,6 +1254,13 @@ ul { padding: 0; list-style: none; }
 }
 .kwbar input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,164,73,.18); }
 .kwbar .btn { flex: none; }
+.kwbar__del {
+  border: 1px solid var(--line); background: #FCFAF4; color: var(--ink-2);
+  font-weight: 900; letter-spacing: -.03em; padding: 8px 10px; font-size: 12px;
+}
+.kwbar__del:hover { border-color: var(--gold); background: #FBF6E9; }
+.kwbar__del.is-on { background: var(--wine); border-color: var(--wine); color: #FBEFE7; box-shadow: 0 2px 0 rgba(60, 12, 24, .35); }
+.kwbar__del.is-on:hover { background: var(--wine-600); }
 .kwbar__cnt { flex: none; font-size: 10.5px; font-weight: 800; color: var(--muted); letter-spacing: -.02em; }
 .kwbar__cnt.is-full { color: var(--wine); }
 

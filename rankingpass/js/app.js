@@ -964,6 +964,7 @@
       <div class="kwbar">
         <input type="text" id="kwNew" maxlength="30" placeholder="추가할 키워드 (예: 인계동 점심)" aria-label="추가할 키워드" />
         <button class="btn btn--sm btn--wine" type="button" data-act="kw-add">+ 등록</button>
+        <button class="btn btn--sm kwbar__del ${S.ui.kwEdit ? 'is-on' : ''}" type="button" data-act="kw-edit" aria-pressed="${S.ui.kwEdit ? 'true' : 'false'}" title="키워드 삭제 모드">${S.ui.kwEdit ? '삭제 완료' : '- 삭제'}</button>
         <span class="kwbar__cnt ${total >= 20 ? 'is-full' : ''}">${total} / 20</span>
       </div>
       <div class="rank__meta">
@@ -977,7 +978,6 @@
           </div>
           <div class="rank__foot">
             <span>${measured ? `측정 ${measured}개 · 10위 안 <b>${top}개</b> · ` : ''}총 ${total}개 키워드 · 키워드를 누르면 순위 추이</span>
-            <button class="rank__edit ${S.ui.kwEdit ? 'is-on' : ''}" type="button" data-act="kw-edit" aria-pressed="${S.ui.kwEdit ? 'true' : 'false'}">${S.ui.kwEdit ? '편집 완료' : '편집'}</button>
           </div>`
         : `<div class="rank-empty">
             <span class="rank-empty__ico" aria-hidden="true">📊</span>
