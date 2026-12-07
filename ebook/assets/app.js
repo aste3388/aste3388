@@ -236,6 +236,7 @@
             '</form>' +
             (S.err ? '<div class="login-error">' + esc(S.err) + '</div>' : '') +
             '<div class="login-note">※ 당일(24h) · 기간제 · 영구 권한이 자동 적용되며, 무단 복제가 제한됩니다.</div>' +
+            '<div class="login-admin"><a data-act="admin-login">관리자 로그인 (마스터 전용) →</a></div>' +
           '</div>' +
           '<div class="login-foot">' +
             '<p class="t">도입 · 수강 문의 (유한회사 아성투에버)</p>' +
