@@ -57,6 +57,29 @@
 
   var PAGES = [];
 
+  /* ---------------- 무코드 직통 링크(?open=1) ----------------
+     기본 주소는 그대로 고유 패스워드 로그인.
+     ?open=1 로 들어오면 코드 없이 곧바로 1권 리더를 연다(체험 세션, 저장하지 않음). */
+  var GUEST_SESSION = {
+    role: 'guest', code: 'GUEST', name: '체험 열람', store: '',
+    tier: 'forever', vols: 'vol1', expiresAt: null, guest: true
+  };
+  function isDirectLink() {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (!q.has('open')) return false;
+      var v = (q.get('open') || '').toLowerCase();
+      return v === '' || v === '1' || v === 'vol1' || v === 'true' || v === 'yes' || v === 'on';
+    } catch (e) {
+      return /[?&]open(=([^&]*))?(&|$)/.test(location.search);
+    }
+  }
+  function clearDirectLink() {
+    try {
+      if (window.history && history.replaceState) history.replaceState(null, '', location.pathname);
+    } catch (e) {}
+  }
+
   /* ---------------- 유틸 ---------------- */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -412,9 +435,14 @@
     var pct = Math.round(((S.page + 1) / total) * 100);
 
     var tierText = s.tier === 'forever' ? '영구 무제한' : tierOf(s.tier).short;
-    var pill = s.role === 'master'
-      ? '<span class="pl-label">마스터 · </span>전체 6권'
-      : '<span class="pl-label">권한: </span>' + esc(tierText) + '<span class="pl-vol"> · ' + esc(volsLabel(s.vols)) + '</span>';
+    var pill;
+    if (s.guest) {
+      pill = '<span class="pl-label">체험 열람 · </span>1권';
+    } else if (s.role === 'master') {
+      pill = '<span class="pl-label">마스터 · </span>전체 6권';
+    } else {
+      pill = '<span class="pl-label">권한: </span>' + esc(tierText) + '<span class="pl-vol"> · ' + esc(volsLabel(s.vols)) + '</span>';
+    }
 
     var topRight = '';
     if (s.role === 'master') {
@@ -450,7 +478,7 @@
         '<div class="brand"><span class="b1">장마키 아카데미</span><span class="b2">· 공식 웹 전자북</span><small>(1권 네이버 플레이스)</small></div>' +
         '<div class="acts">' +
           '<button class="icon-btn" data-act="drawer">☰ 목차</button>' +
-          '<span class="pill">' + pill + '</span>' +
+          '<span class="pill' + (s.guest ? ' guest' : '') + '">' + pill + '</span>' +
           topRight +
         '</div>' +
       '</header>' +
@@ -461,8 +489,10 @@
         '<div class="drawer-bg ' + (S.drawer ? 'on' : '') + '" data-act="close-drawer"></div>' +
         '<aside class="drawer ' + (S.drawer ? 'on' : '') + '">' +
           '<button class="close" data-act="close-drawer">×</button>' + sidebarHtml() +
-          '<div class="drawer-foot"><span>열람 중: ' + esc(s.name) + ' (' + esc(s.code) + ')</span>' +
-          '<button class="btn btn-ghost btn-sm" data-act="logout">로그아웃</button></div></aside>' +
+          '<div class="drawer-foot"><span>' + (s.guest
+            ? '체험 열람 · 1권 (무료 체험 링크)'
+            : '열람 중: ' + esc(s.name) + ' (' + esc(s.code) + ')') + '</span>' +
+          '<button class="btn btn-ghost btn-sm" data-act="logout">' + (s.guest ? '나가기 · 로그인 화면으로' : '로그아웃') + '</button></div></aside>' +
         '<main class="reader">' +
           '<article class="page-wrap">' +
             '<div class="crumb">' + crumb + '</div>' +
@@ -472,7 +502,9 @@
               '<div class="page-rule"></div>' +
             '</div>' +
             '<div class="content" id="content" data-guard>' + body + '</div>' +
-            '<div class="watermark">열람 중: ' + esc(s.name) + ' (' + esc(s.code) + ') · 화면 캡처 및 외부 유출 금지</div>' +
+            (s.guest
+              ? '<div class="watermark">체험 열람 링크 · 1권 전체 본문 · 화면 캡처 및 외부 유출 금지</div>'
+              : '<div class="watermark">열람 중: ' + esc(s.name) + ' (' + esc(s.code) + ') · 화면 캡처 및 외부 유출 금지</div>') +
             '<nav class="pager">' +
               '<button data-act="prev" ' + (prevPg ? '' : 'disabled') + '>' +
                 '<span class="dir">‹ 이전 ' + (prevPg && prevPg.part !== part ? '주제' : '주제') + '</span>' +
@@ -514,9 +546,11 @@
     if (idx < 0 || idx >= PAGES.length) return;
     S.page = idx;
     S.drawer = false;
-    var pos = read(K.pos, {});
-    if (S.session) pos[S.session.code] = idx;
-    write(K.pos, pos);
+    if (S.session && !S.session.guest) {
+      var pos = read(K.pos, {});
+      pos[S.session.code] = idx;
+      write(K.pos, pos);
+    }
     viewReader();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -706,8 +740,10 @@
     if (act === 'modal-bg') { if (e.target === el) closeModal(); return; }
     if (act === 'modal-close') { closeModal(); return; }
     if (act === 'logout') {
+      var wasGuest = !!(S.session && S.session.guest);
       S.session = null;
-      localStorage.removeItem(K.session);
+      if (!wasGuest) localStorage.removeItem(K.session);
+      if (wasGuest) clearDirectLink();
       go('login');
       return;
     }
@@ -950,6 +986,18 @@
     }
     ensureSeed();
     buildPages();
+
+    /* 무코드 직통 링크: 코드 입력 없이 1권 리더로 바로 진입 */
+    if (isDirectLink()) {
+      S.session = GUEST_SESSION;
+      S.page = 0;
+      S.drawer = false;
+      S.err = '';
+      S.view = 'reader';
+      render();
+      return;
+    }
+
     var saved = read(K.session, null);
     var sess = validSession(saved);
     if (sess) {
