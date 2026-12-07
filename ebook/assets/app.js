@@ -503,6 +503,10 @@
       var r = on.getBoundingClientRect(), sr = sb.getBoundingClientRect();
       if (r.top < sr.top + 8 || r.bottom > sr.bottom - 8) sb.scrollTop += (r.top - sr.top) - 90;
     }
+    if (S.drawer) {
+      var don = document.querySelector('.drawer .toc-item.on');
+      if (don) { try { don.scrollIntoView({ block: 'center' }); } catch (e) {} }
+    }
   }
 
   function goPage(idx) {
