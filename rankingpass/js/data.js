@@ -24,7 +24,7 @@
     mallUrl: 'https://aste3388.github.io/aste3388/mall/',
     /* 실시간 DB — Apps Script 웹앱 배포 후 .../exec 주소를 넣으면 원격 동기화로 전환됩니다.
        (마스터 콘솔 [실시간 DB 연결]에서 주소·관리자 키를 입력해도 됩니다. 그 값이 우선) */
-    gasUrl: '',
+    gasUrl: 'https://script.google.com/macros/s/AKfycbxInwTlRYVGlhjCwTD3wFwDn-lW2gns8FLNOEnZpH5NlidaGXMVORzIFemIyvPd6-A/exec',
     sheetName: '랭킹패스_실시간_DB',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1b4ZuEb8qtT2VwCo3jmw8NlpknxVQwtH4Vymi1Mrs5ZY/edit',
     /* 일일 매출 달력·매출순위 분석 UI — 2026-12-06 디자인 확정 */

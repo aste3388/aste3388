@@ -44,7 +44,7 @@ var SHEETS = {
     name: '가맹점_마스터',
     head: ['매장ID', '상호명', '표시명', '지역', '업종', '대표자', '로그인Google계정', '매장연락처',
            '사업자등록번호', '세금계산서이메일', '월이용료', '계약금', '계약일', '결제일',
-           '입금확인', '계산서발행', '가입일', '마케팅시작일', '시작전일평균매출', '활성', '비고',
+           '입금확인', '계산서발행', '실입금액', '차액(과부족)', '차월이월금', '차월청구예정', '비고',
            '시작전주간평균매출']
   },
   ranks: {
@@ -271,12 +271,12 @@ function mapStore(r) {
     payDay: pay === '' || pay === null ? null : Number(pay),
     paid: truthy(r['입금확인']),
     taxIssued: truthy(r['계산서발행']),
-    joined: dateStr(r['가입일']),
+    joined: dateStr(r['가입일'] || r['계약일']),
     mktgStart: dateStr(r['마케팅시작일']),
     beforeAvg: Number(r['시작전일평균매출'] || 0),
     beforeWeek: Number(r['시작전주간평균매출'] || 0),
-    active: r['활성'] === '' ? true : truthy(r['활성']),
-    memo: String(r['비고'] || '')
+    active: r['활성'] === undefined || r['활성'] === '' ? true : truthy(r['활성']),
+    memo: String(r['비고'] || ''), paidAmount: num(r['실입금액']), gap: num(r['차액(과부족)']), carry: num(r['차월이월금']), nextBill: num(r['차월청구예정'])
   };
 }
 
@@ -308,7 +308,7 @@ function storeRow(s) {
     '월이용료': Number(s.fee || 0), '계약금': Number(s.contractFee || 0),
     '계약일': s.contractDate || '', '결제일': s.payDay || '',
     '입금확인': s.paid ? 'TRUE' : 'FALSE', '계산서발행': s.taxIssued ? 'TRUE' : 'FALSE',
-    '가입일': s.joined || '', '마케팅시작일': s.mktgStart || '',
+    '실입금액': s.paidAmount === undefined || s.paidAmount === null ? '' : s.paidAmount, '차액(과부족)': s.gap === undefined || s.gap === null ? '' : s.gap, '차월이월금': s.carry === undefined || s.carry === null ? '' : s.carry, '차월청구예정': s.nextBill === undefined || s.nextBill === null ? '' : s.nextBill,
     '시작전일평균매출': Number(s.beforeAvg || 0), '활성': 'TRUE', '비고': s.memo || '',
     '시작전주간평균매출': Number(s.beforeWeek || 0)
   };
