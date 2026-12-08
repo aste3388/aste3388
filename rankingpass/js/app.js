@@ -2978,13 +2978,18 @@
     syncInstallCard();
     renderBanners();
 
-    // 실시간 DB — 접속 시 1회 + 화면 복귀 시(60초 제한) 최신값 반영
+    // 실시간 DB — 접속 시 1회 + 30분마다 + 화면 복귀 시 자동 최신값 반영 (수동 새로고침 없음)
     if (dbOn()) {
       dbPull(true).then((ok) => { if (ok) refreshScreen(); });
+      // 30분 주기 자동 동기화 — 입력 중인 팝업이 있으면 화면 갱신은 팝업을 닫을 때 반영
+      setInterval(() => {
+        if (!dbOn() || DB.busy) return;
+        dbPull(true).then((ok) => { if (ok && !currentModal) refreshScreen(); });
+      }, 30 * 60 * 1000);
+      // 앱·탭으로 돌아올 때마다 즉시 최신값 반영
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState !== 'visible') return;
-        const last = S.sync.lastAt ? new Date(S.sync.lastAt.replace(' ', 'T')).getTime() : 0;
-        if (Date.now() - last > 60000) dbPull(true).then((ok) => { if (ok) refreshScreen(); });
+        if (document.visibilityState !== 'visible' || !dbOn() || DB.busy) return;
+        dbPull(true).then((ok) => { if (ok && !currentModal) refreshScreen(); });
       });
     }
   }

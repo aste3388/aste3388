@@ -24,6 +24,8 @@
  *
  *  보안
  *   - 마스터 쓰기(saveMaster·saveRanks·saveExps·seed)는 ADMIN_KEY 필요
+ *   - snapshot(마스터 읽기)은 ADMIN_KEY 또는 마스터 Google 계정(aste3388@gmail.com) 이메일이면 통과
+ *     → 새 브라우저·인앱 브라우저에서도 관리자 키 입력 없이 실시간 DB 연결
  *   - 점주 쓰기(saveOnboard·saveSale·saveStoreMeta·replyTask)는
  *     가맹점_마스터에 등록된 그 이메일 범위로만 허용
  *   - ADMIN_KEY 는 코드가 아니라 스크립트 속성 또는 아래 CONFIG 에만 둡니다.
@@ -109,7 +111,7 @@ function doPost(e) {
       case 'publicData': return out({ ok: true, data: publicData() });
       case 'login': return out({ ok: true, data: { store: findStoreByEmail(body.email) } });
       case 'storeData': return out({ ok: true, data: storeData(body.email) });
-      case 'snapshot': requireKey(body.key); return out({ ok: true, data: snapshot() });
+      case 'snapshot': if (String(body.email || '').trim().toLowerCase() !== 'aste3388@gmail.com') requireKey(body.key); return out({ ok: true, data: snapshot() });
       case 'saveMaster': requireKey(body.key); return out({ ok: true, data: saveMaster(body) });
       case 'saveRanks': requireKey(body.key); return out({ ok: true, data: saveRanks(body.rows || []) });
       case 'saveExps': requireKey(body.key); return out({ ok: true, data: saveExps(body.rows || []) });
