@@ -395,13 +395,14 @@ function expsFor(storeId) {
   var out = [];
   readRows('exps').forEach(function (r) {
     if (String(r['매장ID'] || '') !== String(storeId)) return;
+    // 상태 칸이 비어 있어도 방문일이 있으면 '방문확정'으로 표시(수동 입력 없이 새 데이터 반영)
     out.push({
       id: String(r['ID'] || ''), storeId: storeId, ch: String(r['채널'] || 'blog'),
       account: String(r['계정'] || ''), nick: String(r['닉네임'] || ''), name: String(r['성함'] || ''),
       party: String(r['인원'] || ''), phone: String(r['연락처'] || ''), provide: String(r['제공내역'] || ''),
       dm: dateStr(r['DM발송일']), reply: dateStr(r['답장일']), coord: dateStr(r['조율일']),
       visit: dateStr(r['방문일']), review: dateStr(r['후기일']), url: String(r['후기URL'] || ''),
-      rating: num(r['별점']), phase: phaseOf(r['상태']),
+      rating: num(r['별점']), phase: phaseOf(r['상태'] || (r['방문일'] ? '방문확정' : '')),
       feedback: {
         good: String(r['좋았던점'] || ''), bad: String(r['부족한점'] || ''), warn: String(r['주의점'] || '')
       },
