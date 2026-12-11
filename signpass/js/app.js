@@ -1,1261 +1,1133 @@
 /* ==========================================================================
-   아성 싸인패스 (Sign Pass) — 화면/흐름
-   계약서 열람 → 핵심 조항 체크 → 자필 숙지 타이핑 → 자필 서명 → 이메일 인증 → 체결
+   싸인패스 (Sign Pass) v2 — 모바일 전자계약 화면
+   흐름 : 링크로 열기 → 계약서 확인 → 을 정보 입력 → 손가락 서명 → 동의 → 제출
+          → GAS(구글 드라이브 싸인패스 폴더) 저장 / 미연결 시 로컬 테스트
    ========================================================================== */
 (function () {
   "use strict";
 
-  var U = SP.utils;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var SP = window.SignPass;
+  var CO = SP.SUPPLIER;
 
-  var state = {
-    view: "home",
-    model: null,
-    contractId: "",
-    pendingCid: "",
-    fromArchive: false,
-    step: 1,
-    ack: {},
-    scrolled: false,
-    typedOk: false,
-    typedAt: 0,
-    signature: { dataUrl: "", hasInk: false },
-    signer: { name: "", phone: "", email: "" },
-    otp: { sentAt: 0, issuedAt: 0, verifiedAt: 0, verified: false, email: "", attempts: 0 },
-    events: [],
-    startedAt: 0,
-    completed: null,
-    serverStatus: "",
-    sites: [],
-    currentSite: "",
-    adminLink: ""
+  var LS = {
+    gas: "signpass_v2_gas_url",
+    records: "signpass_v2_records",
+    customs: "signpass_v2_customs"
   };
 
-  /* ------------------------------------------------------------ 날짜/포맷 */
-  function kst(ms) {
-    if (!ms) return "—";
-    var d = new Date(ms);
-    var p = function (n) { return ("0" + n).slice(-2); };
-    var f = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-    var parts = {};
-    f.formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
-    return parts.year + ". " + parts.month + ". " + parts.day + ". " + p(parts.hour) + ":" + p(parts.minute) + ":" + p(parts.second);
+  var app = document.getElementById("app");
+  var bar = document.getElementById("actionbar");
+  var toastEl = document.getElementById("toast");
+  var docNoEl = document.getElementById("docNo");
+  var badgeEl = document.getElementById("statusBadge");
+
+  var state = {
+    view: "contract",
+    contract: null,
+    pad: null,
+    record: null,
+    result: null,
+    busy: false,
+    gasUrl: lsGet(LS.gas) || ""
+  };
+
+  /* ------------------------------------------------------------- helpers */
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsJson(k, d) { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } }
+  function lsPush(k, item) {
+    var a = lsJson(k, "[]");
+    a.unshift(item);
+    lsSet(k, JSON.stringify(a.slice(0, 60)));
   }
-  function kstDate(ms) {
-    var d = new Date(ms || Date.now());
-    var f = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
-    var parts = {};
-    f.formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
-    return parts.year + ". " + parts.month + ". " + parts.day + ".";
-  }
-  function kstShort(ms) {
-    var s = kst(ms);
-    var m = s.match(/^(\d{4})\. (\d{2})\. (\d{2})\. (\d{2}):(\d{2})/);
-    return m ? (m[1] + "." + m[2] + "." + m[3] + " " + m[4] + ":" + m[5]) : s;
-  }
+
   function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
-    });
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
-  function nl2p(s) {
-    return String(s || "").split("\n").map(function (line) { return "<p>" + esc(line) + "</p>"; }).join("");
+
+  function won(n) { return SP.won(n); }
+
+  /** 계약별 갑 정보·브랜드 (관리자 화면에서 바꾼 값이 있으면 그것) */
+  function supOf(c) { return (c && c.supplier) || SP.SUPPLIER; }
+  function brandOf(c) { return (c && c.brand) || SP.BRAND; }
+
+  function todayKst() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d;
   }
-  function msg(el, text, type) {
+  function stampKst() {
+    var d = todayKst();
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) +
+      " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + " (KST)";
+  }
+  function ymdKst() {
+    var d = todayKst();
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return "" + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate());
+  }
+  function dateKo(str) {
+    var m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(str || "");
+    if (!m) return "";
+    return m[1] + "년 " + Number(m[2]) + "월 " + Number(m[3]) + "일";
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2400);
+  }
+
+  function setBadge(kind, label) {
+    badgeEl.className = "badge badge--" + kind;
+    badgeEl.textContent = label;
+  }
+
+  function scrollToEl(el) {
     if (!el) return;
-    el.textContent = text || "";
-    el.className = "miniform__msg" + (type ? " is-" + type : "");
-  }
-  function event(label, detail) { state.events.push({ at: Date.now(), label: label, detail: detail || "" }); }
-
-  /* --------------------------------------------------------------- 화면 전환 */
-  function showView(name) {
-    ["home", "inbox", "contract"].forEach(function (v) {
-      var el = $("#view-" + v);
-      if (el) el.hidden = (v !== name);
-    });
-    state.view = name;
-    $("#hero").hidden = (name !== "home");
-    $("#actionbar").hidden = (name !== "contract" || state.step === 5);
-    window.scrollTo(0, name === "home" ? 0 : Math.max(0, $("#app").offsetTop - 20));
+    var y = el.getBoundingClientRect().top + window.pageYOffset - 74;
+    window.scrollTo({ top: y, behavior: "smooth" });
+    el.classList.add("flash");
+    setTimeout(function () { el.classList.remove("flash"); }, 1200);
   }
 
-  function refreshAccount() {
-    var s = SP.session.get();
-    var chip = $("#accountChip");
-    if (s && s.user) {
-      chip.hidden = false;
-      $("#accountName").textContent = s.user.name + " · " + s.user.phone;
-    } else {
-      chip.hidden = true;
-    }
+  function records() { return lsJson(LS.records, "[]"); }
+  function recordFor(id) {
+    var a = records();
+    for (var i = 0; i < a.length; i++) if (a[i].contractId === id) return a[i];
+    return null;
   }
 
-  /* ============================================================ 인증 컴포넌트 */
-  function mountAuth(root, opts) {
-    opts = opts || {};
-    var kind = opts.kind || "login";
-    var pending = null;
-
-    root.innerHTML =
-      '<form class="auth" novalidate>' +
-        '<label class="field"><span class="field__label">휴대폰 번호 <em>아이디</em></span>' +
-          '<input class="field__input auth__phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="' + esc(opts.phone || "") + '"' + (opts.lockPhone ? " readonly" : "") + ' /></label>' +
-        '<label class="field"><span class="field__label">비밀번호(PIN) 숫자 4~6자리</span>' +
-          '<input class="field__input auth__pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••" /></label>' +
-        '<div class="auth__signup" hidden>' +
-          '<label class="field"><span class="field__label">대표자 성명</span><input class="field__input auth__name" type="text" autocomplete="name" placeholder="예: 홍길동" /></label>' +
-          '<label class="field"><span class="field__label">인증번호 받을 이메일</span><input class="field__input auth__email" type="email" inputmode="email" placeholder="name@example.com" />' +
-          '<span class="field__help">로그인할 때마다 이 이메일로 6자리 인증번호가 발송됩니다.</span></div>' +
-        '<button class="btn btn--primary btn--block auth__submit" type="submit">로그인</button>' +
-        '<button class="linkbtn linkbtn--center auth__toggle" type="button">처음이신가요? 최초 1회 PIN 설정</button>' +
-        '<p class="auth__notice">휴대폰 번호와 비밀번호를 입력해도 바로 열리지 않습니다. 등록된 이메일로 온 <b>6자리 인증번호</b>까지 확인해야 보관함이 열립니다.</p>' +
-        '<div class="auth__otp" hidden>' +
-          '<p class="auth__otp-title">이메일 인증</p>' +
-          '<p class="auth__otp-to">인증번호를 <b class="auth__masked">—</b> 로 보냈습니다.</p>' +
-          '<label class="field"><span class="field__label">인증번호 6자리</span><input class="field__input auth__code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="______" /></label>' +
-          '<p class="auth__demo" hidden>체험 모드 인증번호 <b class="auth__democode">------</b></p>' +
-          '<button class="btn btn--primary btn--block auth__verify" type="button">인증하고 열기</button>' +
-          '<p class="auth__otp-actions"><button class="linkbtn auth__resend" type="button">인증번호 다시 받기</button><span>·</span><button class="linkbtn auth__back" type="button">번호 다시 입력</button></p>' +
-        '</div>' +
-        '<p class="miniform__msg auth__msg" role="status" aria-live="polite"></p>' +
-      '</form>';
-
-    var form = $(".auth", root);
-    var phoneEl = $(".auth__phone", root), pinEl = $(".auth__pin", root);
-    var nameEl = $(".auth__name", root), emailEl = $(".auth__email", root);
-    var signupBox = $(".auth__signup", root);
-    var submitBtn = $(".auth__submit", root), toggleBtn = $(".auth__toggle", root);
-    var otpBox = $(".auth__otp", root), codeEl = $(".auth__code", root);
-    var msgEl = $(".auth__msg", root);
-    var demoLine = $(".auth__demo", root);
-
-    function applyKind() {
-      if (kind === "signup") {
-        signupBox.hidden = false;
-        submitBtn.textContent = "가입하고 인증번호 받기";
-        toggleBtn.textContent = "이미 계정이 있으신가요? 로그인";
-      } else {
-        signupBox.hidden = true;
-        submitBtn.textContent = "로그인 · 인증번호 받기";
-        toggleBtn.textContent = "처음이신가요? 최초 1회 PIN 설정";
-      }
-      if (opts.kind && opts.lockKind) toggleBtn.hidden = true;
-    }
-    applyKind();
-
-    toggleBtn.addEventListener("click", function () {
-      kind = kind === "login" ? "signup" : "login";
-      applyKind();
-      msg(msgEl, "");
-    });
-
-    function showOtp(res) {
-      pending = res.pendingToken;
-      otpBox.hidden = false;
-      $(".auth__masked", root).textContent = res.emailMasked || "등록된 이메일";
-      codeEl.value = "";
-      codeEl.focus();
-      if (res.demoCode) {
-        demoLine.hidden = false;
-        $(".auth__democode", root).textContent = res.demoCode;
-      } else {
-        demoLine.hidden = true;
-      }
-      form.classList.add("is-otp");
-      submitBtn.hidden = true;
-      toggleBtn.hidden = true;
-      msg(msgEl, "이메일로 온 6자리 인증번호를 입력해 주세요.", "ok");
-    }
-
-    function start() {
-      var phone = phoneEl.value, pin = pinEl.value;
-      msg(msgEl, "확인 중…");
-      var p = kind === "signup"
-        ? SP.auth.signup({ phone: phone, pin: pin, name: nameEl.value, email: emailEl.value })
-        : SP.auth.login({ phone: phone, pin: pin });
-      p.then(function (res) { showOtp(res); })
-        .catch(function (err) {
-          if (kind === "signup" && err.code === "exists") {
-            kind = "login"; applyKind();
-            msg(msgEl, "이미 가입된 번호입니다. 비밀번호를 확인해 주세요.", "warn");
-            return;
-          }
-          msg(msgEl, err.message || "인증을 시작하지 못했습니다.", "err");
-        });
-    }
-
-    form.addEventListener("submit", function (e) { e.preventDefault(); start(); });
-    submitBtn.addEventListener("click", function (e) { e.preventDefault(); start(); });
-
-    function verify() {
-      var code = codeEl.value.replace(/[^0-9]/g, "");
-      msg(msgEl, "인증번호 확인 중…");
-      SP.auth.verify({ pendingToken: pending, code: code }).then(function (res) {
-        msg(msgEl, "인증되었습니다.", "ok");
-        refreshAccount();
-        if (opts.onDone) opts.onDone(res);
-      }).catch(function (err) { msg(msgEl, err.message || "인증에 실패했습니다.", "err"); });
-    }
-    $(".auth__verify", root).addEventListener("click", verify);
-    codeEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); verify(); } });
-    $(".auth__resend", root).addEventListener("click", function () {
-      if (kind === "signup") { kind = "login"; applyKind(); }
-      start();
-    });
-    $(".auth__back", root).addEventListener("click", function () {
-      otpBox.hidden = true;
-      form.classList.remove("is-otp");
-      submitBtn.hidden = false; toggleBtn.hidden = false;
-      applyKind();
-      msg(msgEl, "");
-    });
-
-    if (opts.autofocus) phoneEl.focus();
-    return { start: start };
+  function baseUrl() {
+    return location.origin + location.pathname;
   }
 
-  /* ============================================================ 보관함 */
-  function renderSites(sites, current) {
-    var tabs = $("#siteTabs");
-    tabs.innerHTML = "";
-    if (!sites.length) { $("#folderName").textContent = "사업장 없음"; return; }
-    sites.forEach(function (s) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "sites__tab" + (s.name === current ? " is-active" : "");
-      b.setAttribute("role", "tab");
-      b.setAttribute("aria-selected", s.name === current ? "true" : "false");
-      b.innerHTML = '<span class="sites__tab-name">' + esc(s.name) + "</span>" + (s.bizno ? '<span class="sites__tab-biz">' + esc(s.bizno) + "</span>" : "");
-      b.addEventListener("click", function () { state.currentSite = s.name; renderSites(sites, s.name); renderContracts(); });
-      tabs.appendChild(b);
-    });
-  }
+  /* ------------------------------------------------------------- routing */
+  function boot() {
+    var q = new URLSearchParams(location.search);
+    var c = null;
 
-  function renderContracts() {
-    var list = $("#contractList");
-    var rows = (state.contracts || []).filter(function (c) { return c.siteName === state.currentSite; });
-    list.innerHTML = "";
-    $("#folderName").textContent = state.currentSite || "사업장 선택";
-    $("#folderCount").textContent = rows.length + "건";
-    $("#inboxEmpty").hidden = rows.length > 0;
-    rows.forEach(function (c) {
-      var done = c.status === "completed";
-      var el = document.createElement("button");
-      el.type = "button";
-      el.className = "ccard" + (done ? " is-done" : "");
-      el.innerHTML =
-        '<span class="ccard__state">' + (done ? "체결 완료" : "서명 대기") + "</span>" +
-        '<span class="ccard__title">' + esc(c.title || "계약서") + "</span>" +
-        '<span class="ccard__meta"><b>' + esc(c.id) + "</b><i aria-hidden='true'>·</i>" + (done ? "체결 " + esc(kstShort(c.completedAt)) : "보낸 날 " + esc(kstShort(c.sentAt))) + "</span>" +
-        '<span class="ccard__go">' + (done ? "체결본 · 증명서 보기 →" : "확인하고 서명하기 →") + "</span>";
-      el.addEventListener("click", function () { openById(c.id); });
-      list.appendChild(el);
-    });
-  }
-
-  function loadInbox(keepSite) {
-    return SP.contracts.list().then(function (res) {
-      state.contracts = (res.contracts || []).slice();
-      state.sites = (res.sites || []).slice();
-      // 계약서에만 존재하는 사업장 폴더도 탭으로 노출
-      state.contracts.forEach(function (c) {
-        if (c.siteName && !state.sites.some(function (s) { return s.name === c.siteName; })) state.sites.push({ name: c.siteName });
-      });
-      var s = SP.session.get();
-      if (s && s.user) {
-        $("#inboxName").textContent = s.user.name;
-        $("#inboxPhone").textContent = s.user.phone;
-        $("#inboxEmail").textContent = U.maskEmail(s.user.email);
-        $("#inboxAdminBtn").hidden = false;
-      }
-      if (!state.currentSite || !keepSite) state.currentSite = state.sites.length ? state.sites[0].name : "";
-      renderSites(state.sites, state.currentSite);
-      renderContracts();
-      showView("inbox");
-    }).catch(function (err) {
-      if (err.code === "session_expired" || err.code === "no_session" || err.code === "unauthorized") {
-        SP.session.clear(); refreshAccount(); goHome();
-        msg($("#homeAuth .auth__msg"), "로그인 유효 시간이 지났습니다. 다시 인증해 주세요.", "warn");
-      } else {
-        msg($("#inboxMsg"), err.message || "보관함을 불러오지 못했습니다.", "err");
-      }
-    });
-  }
-
-  /* ============================================================ 계약서 열기 */
-  function openById(id) {
-    state.pendingCid = id;
-    state.contractId = id;
-    state.fromArchive = true;
-    state.events = []; state.startedAt = 0; state.ack = {}; state.completed = null;
-    state.step = 1;
-    showView("contract");
-    setStep(1);
-    if (!SP.session.get()) {
-      mountGate("이 계약서를 열려면 계정 인증이 필요합니다.\n" + "휴대폰 번호와 PIN, 그리고 등록된 이메일 6자리 인증번호를 확인합니다.");
-      $("#stepper").hidden = true;
+    if (q.get("admin") === "1" || q.get("list") === "1") {
+      state.view = "admin";
+      renderAdmin();
       return;
     }
-    $("#gate").hidden = true;
-    $("#view-contract").classList.remove("is-gated");
-    $("#stepper").hidden = false;
-    fetchAndOpen(id);
+    if (q.get("c")) c = SP.getContract(q.get("c"));
+    if (!c && q.get("d")) {
+      try { c = SP.decode(q.get("d")); } catch (e) { c = null; }
+    }
+    if (!c) c = SP.getContract(SP.DEFAULT_ID);   // 기본 진입 = 1호(송산그린시티 새솔동본점)
+    state.contract = c;
+    renderContract(c);
   }
 
-  function fetchAndOpen(id) {
-    SP.contracts.get(id).then(function (res) {
-      var c = res.contract;
-      state.model = normalizeModel(c.payload || {});
-      state.contractId = id;
-      state.pendingCid = "";
-      state.fromArchive = true;
-      state.currentSite = c.siteName || "";
-      if (c.status === "completed" && c.record) {
-        state.model.no = c.record.no || state.model.no || id;
-        state.events = (c.record.events || []).slice();
-        renderStep1();
-        renderDone(c.record, { saved: true });
-        showView("contract");
-        setStep(5);
-        return;
-      }
-      startContract();
-    }).catch(function (err) {
-      alert(err.message || "계약서를 불러오지 못했습니다.");
-      goInbox();
+  /* ------------------------------------------------------------- 계약 화면 */
+  function renderContract(c) {
+    var signed = recordFor(c.id);
+    docNoEl.textContent = c.docNo || "SIGN PASS";
+    setBadge(signed ? "done" : "wait", signed ? "체결 완료" : "서명 대기");
+
+    var h = [];
+    h.push('<section class="doc">');
+    h.push('<p class="doc__kicker">' + esc(c.kicker || "BRAND TRANSFER · OPENING CONSULTING AGREEMENT") + "</p>");
+    h.push('<h1 class="doc__title">' + esc(c.title || "전수창업 계약서") + "</h1>");
+    h.push('<p class="doc__sub">' + esc(c.subtitle || "") + "</p>");
+    h.push('<div class="doc__rule"></div>');
+    h.push('<div class="doc__meta">');
+    h.push("<span>문서번호 <b>" + esc(c.docNo || "-") + "</b></span>");
+    h.push("<span>작성일 <b>" + esc(c.written || "") + "</b></span>");
+    h.push("<span>계약기간 <b>" + esc(c.period || "") + "</b></span>");
+    h.push("</div>");
+    h.push('<p class="doc__note">※ 브랜드의 공식 표기는 ‘' + esc(c.brand || SP.BRAND) + "’이며, 본 문서에서는 이를 그대로 사용한다.</p>");
+    h.push('<p class="doc__note">※ 브랜드 자산(상표권·브랜드명·레시피·운영 노하우)은 개인사업자 「아성투에버 무역」(대표 한성욱, 413-20-02352)의 소유이며, 갑은 정당한 권한을 위임받아 본 전수창업을 수행한다.</p>');
+    h.push("</section>");
+
+    h.push(summaryCard(c));
+    h.push(partiesCard(c));
+
+    /* 계약서 전문 — 모바일에서는 제1조~제7조를 기본으로 모두 펼쳐 둡니다 */
+    h.push('<section class="section" id="sec-clauses">');
+    h.push('<div class="section__head"><h2 class="section__title">계약서 전문 <small>제1조 ~ 제7조</small></h2>' +
+      '<button type="button" class="section__link" id="toggleAll">전체 접기</button></div>');
+    h.push(clauseIndex(c));
+    h.push('<div id="clauses">');
+    SP.CLAUSES.forEach(function (cl) { h.push(clauseCard(c, cl)); });
+    h.push("</div>");
+    h.push(closingBlock(c));
+    h.push("</section>");
+
+    h.push(signBox(c));
+    h.push(eulFormCard(c));
+    h.push(padCard());
+    h.push(consentCard());
+
+    h.push('<p class="admin__foot no-print">' + esc(supOf(c).name) + " · 대표자 " + esc(supOf(c).ceo) + " · 사업자등록번호 " + esc(supOf(c).bizNo) +
+      "<br/>문의 " + esc(supOf(c).tel) + " · " + esc(supOf(c).email) + "</p>");
+    h.push('<p class="admin__foot no-print"><a href="?admin=1" style="color:#6B7671;text-decoration:underline">관리자 · 새 계약 링크 만들기</a></p>');
+
+    app.innerHTML = h.join("");
+    document.body.classList.remove("is-admin");
+
+    /* 조항 접기/펼치기 — 기본은 전체 펼침 */
+    var toggle = document.getElementById("toggleAll");
+    toggle.addEventListener("click", function () {
+      var all = app.querySelectorAll("#clauses details");
+      var anyClosed = false;
+      for (var i = 0; i < all.length; i++) if (!all[i].open) anyClosed = true;
+      for (var j = 0; j < all.length; j++) all[j].open = anyClosed;
+      toggle.textContent = anyClosed ? "전체 접기" : "전체 펼치기";
     });
-  }
 
-  function normalizeModel(m) {
-    m.clauses = (m.clauses || []).map(function (c) { return { no: c.no || "", title: c.title || "", body: c.body || "", key: !!c.key }; });
-    m.notices = m.notices || [];
-    m.gab = m.gab || {};
-    m.eul = m.eul || {};
-    return m;
-  }
-
-  function mountGate(text) {
-    $("#gate").hidden = false;
-    $("#view-contract").classList.add("is-gated");
-    $("#actionbar").hidden = true;
-    $("#gateText").textContent = text || "휴대폰 번호와 이메일 인증으로 본인을 확인합니다.";
-    $("#gateAuth").innerHTML = "";
-    var phone = state.model && state.model.phone ? state.model.phone : "";
-    mountAuth($("#gateAuth"), {
-      kind: "login",
-      phone: phone,
-      lockPhone: !!phone,
-      onDone: function (res) {
-        if (state.model && state.model.phone && U.phoneDigits(res.user.phone) !== U.phoneDigits(state.model.phone)) {
-          msg($("#gateAuth .auth__msg"), "이 계약서는 " + state.model.phone + " 계정으로만 열 수 있습니다.", "err");
-          SP.auth.logout(); refreshAccount();
-          return;
-        }
-        $("#gate").hidden = true;
-        $("#view-contract").classList.remove("is-gated");
-        $("#stepper").hidden = false;
-        if (state.pendingCid) { fetchAndOpen(state.pendingCid); }
-        else { startContract(); }
-      }
-    });
-  }
-
-  function openByPayload(model, cid) {
-    state.model = normalizeModel(model);
-    state.contractId = cid || model.cid || "";
-    state.fromArchive = false;
-    state.currentSite = model.site || "";
-    state.events = []; state.startedAt = 0; state.ack = {}; state.completed = null;
-    state.step = 1;
-    showView("contract");
-    setStep(1);
-    if (!SP.session.get()) {
-      $("#stepper").hidden = true;
-      mountGate("계약서를 열려면 본인 확인이 필요합니다. " + (model.phone ? model.phone + " 계정으로 인증합니다." : "휴대폰 번호와 이메일 인증을 진행합니다."));
-      return;
-    }
-    if (state.model.phone && U.phoneDigits(SP.session.get().user.phone) !== U.phoneDigits(state.model.phone)) {
-      $("#stepper").hidden = true;
-      mountGate("이 계약서는 " + state.model.phone + " 계정으로만 열 수 있습니다. 해당 번호로 인증해 주세요.");
-      return;
-    }
-    $("#gate").hidden = true;
-    $("#view-contract").classList.remove("is-gated");
-    $("#stepper").hidden = false;
-    startContract();
-  }
-
-  function startContract() {
-    state.startedAt = state.startedAt || Date.now();
-    if (!state.model.cid && state.contractId) state.model.cid = state.contractId;
-    if (!state.model.no) {
-      state.model.no = "SP-" + kstDate(Date.now()).replace(/[^0-9]/g, "").slice(0, 8) + "-" + U.randomToken(2).toUpperCase();
-    }
-    if (!state.events.length) event("계약서 열람", "계약번호 " + state.model.no);
-    // 로그인 계정 정보로 서명자 기본값 채우기
-    var s = SP.session.get();
-    if (s && s.user) {
-      if (!$("#signerName").value) $("#signerName").value = s.user.name || "";
-      if (!$("#signerPhone").value) $("#signerPhone").value = s.user.phone || "";
-      if (!$("#signerEmail").value) $("#signerEmail").value = (state.model.gab && state.model.gab.email && state.model.gab.email.indexOf("@") > 0 ? state.model.gab.email : (s.user.email || ""));
-    }
-    if (!$("#signerEmail").value && state.model.gab.email && state.model.gab.email.indexOf("@") > 0) $("#signerEmail").value = state.model.gab.email;
-    state.ack = {};
-    state.scrolled = false;
-    state.signature = { dataUrl: "", hasInk: false };
-    state.otp = { sentAt: 0, issuedAt: 0, verifiedAt: 0, verified: false, email: "", attempts: 0 };
-    state.contentSeenAt = 0;
-    setStep(1);
-    renderStep1();
-    refreshGates();
-  }
-
-  /* ============================================================ STEP 1 렌더 */
-  function partyBlock(role, label, p, extra, isFinal) {
-    var rows = [
-      ["상호", p.name], ["대표자", p.ceo], ["사업자등록번호", p.bizno],
-      ["주소", p.addr], ["연락처", p.tel], ["이메일", p.email]
-    ].map(function (r) {
-      return [r[0], isFinal && typeof r[1] === "string" && /^\[.*\]$/.test(r[1].trim()) ? "—" : r[1]];
-    });
-    return '<div class="party">' +
-      '<div class="party__role"><span>' + esc(role) + "</span>" + esc(label) + "</div>" +
-      '<dl class="party__list">' + rows.filter(function (r) { return r[1]; }).map(function (r) {
-        return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
-      }).join("") + (extra || "") + "</dl></div>";
-  }
-
-  function renderStep1() {
-    var m = state.model;
-    $("#docTitle").textContent = U.fillPlaceholders(m.title, m);
-    $("#docNo").textContent = m.no ? "계약번호 " + m.no : "계약번호 발급 전";
-    $("#docVer").textContent = m.ver || "표준 기본 양식 v1.0";
-    $("#docDate").textContent = m.date ? m.date : "계약일 " + kstDate(Date.now()).replace(/\.$/, "");
-
-    $("#docParties").innerHTML =
-      partyBlock("갑", "의뢰인 (매장·점주)", m.gab) +
-      partyBlock("을", "대행사 (서비스 제공자)", m.eul, m.eul.staff ? '<div><dt>담당</dt><dd>' + esc(m.eul.staff) + "</dd></div>" : "");
-
-    $("#docSummary").innerHTML =
-      '<p class="doc__summary-title">계약 내용 요약</p><dl class="summary">' +
-      U.summaryRows(m).map(function (r) {
-        return "<div><dt>" + esc(r.k) + "</dt><dd>" + esc(U.fillPlaceholders(r.v, m)) + "</dd></div>";
-      }).join("") + "</dl>";
-
-    var ackList = [];
-    $("#docClauses").innerHTML = m.clauses.map(function (c, i) {
-      var id = "clause-" + i;
-      var ackId = "ack-" + i;
-      if (c.key) ackList.push({ i: i, no: c.no, title: c.title, label: "위 " + c.no + " 내용을 정확히 숙지하였음" });
-      return '<article class="clause' + (c.key ? " clause--key" : "") + '" id="' + id + '">' +
-        '<header class="clause__head"><span class="clause__no">' + esc(c.no) + "</span><h4>" + esc(c.title) + "</h4>" +
-        (c.key ? '<span class="clause__badge">핵심</span>' : "") + "</header>" +
-        '<div class="clause__body">' + nl2p(U.fillPlaceholders(c.body, m)) + "</div>" +
-        (c.key ? '<label class="ackrow" for="' + ackId + '"><input type="checkbox" id="' + ackId + '" data-ack="' + i + '"' + (state.ack[i] ? " checked" : "") + ' /><span>' + esc("위 " + c.no + " 내용을 정확히 숙지하였음") + "</span></label>" : "") +
-        "</article>";
-    }).join("");
-
-    var special = (m.special || "").trim();
-    if (special) {
-      ackList.push({ i: "sp", no: "특약", title: "특약사항", label: "위 특약사항 내용을 정확히 숙지하였음" });
-      $("#docSpecial").innerHTML = '<article class="clause clause--key clause--special" id="clause-sp">' +
-        '<header class="clause__head"><span class="clause__no">특약</span><h4>특약사항</h4><span class="clause__badge">핵심</span></header>' +
-        '<div class="clause__body">' + nl2p(U.fillPlaceholders(special, m)) + "</div>" +
-        '<label class="ackrow" for="ack-sp"><input type="checkbox" id="ack-sp" data-ack="sp"' + (state.ack.sp ? " checked" : "") + ' /><span>위 특약사항 내용을 정확히 숙지하였음</span></label>' +
-        "</article>";
-    } else {
-      $("#docSpecial").innerHTML = "";
-    }
-
-    $("#docNotices").innerHTML = m.notices.length ?
-      '<div class="notices"><p class="notices__title">■ 싸인패스 핵심 고지 사항 <span>(필독 · 분쟁 예방 조항)</span></p><ol class="notices__list">' +
-      m.notices.map(function (n) {
-        return "<li><b>" + esc(n.title) + "</b><p>" + esc(U.fillPlaceholders(n.body, m)) + "</p></li>";
-      }).join("") + "</ol></div>" : "";
-
-    state.ackList = ackList;
-    renderAckPanel();
-    $$("#docClauses input[data-ack], #docSpecial input[data-ack]").forEach(function (cb) {
-      cb.addEventListener("change", function () {
-            state.ack[cb.getAttribute("data-ack")] = cb.checked;
-        if (cb.checked) event("핵심 조항 숙지 확인", (state.ackList.filter(function (x) { return String(x.i) === cb.getAttribute("data-ack"); })[0] || {}).label || "");
-        renderAckPanel();
-        refreshGates();
-      });
-    });
-    updateScroll();
-  }
-
-  function renderAckPanel() {
-    var list = state.ackList || [];
-    var done = list.filter(function (a) { return state.ack[a.i]; }).length;
-    $("#ackCount").textContent = done + " / " + list.length + " 확인";
-    $("#ackList").innerHTML = list.map(function (a) {
-      var ok = !!state.ack[a.i];
-      return '<li class="' + (ok ? "is-done" : "") + '"><button type="button" data-jump="clause-' + a.i + '"><span class="ackpanel__mark">' + (ok ? "✓" : "○") + "</span>" +
-        "<span>" + esc(a.label) + "</span></button></li>";
-    }).join("");
-    $$("#ackList button").forEach(function (b) {
+    /* 조항 바로가기 (모바일 가로 스크롤 목차) */
+    app.querySelectorAll("[data-clause]").forEach(function (b) {
       b.addEventListener("click", function () {
-        var t = document.getElementById(b.getAttribute("data-jump"));
-        if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
+        var el = document.getElementById(b.getAttribute("data-clause"));
+        if (el && !el.open) {
+          el.open = true;
+          toggle.textContent = "전체 접기";
+        }
+        scrollToEl(el);
       });
     });
-    var left = list.length - done;
-    $("#ackHint").textContent = left > 0 ? "핵심 조항 " + left + "개가 아직 확인되지 않았습니다." : "핵심 조항을 모두 확인하셨습니다.";
-    $("#ackHint").className = "ackpanel__hint" + (left === 0 ? " is-ok" : "");
+
+    bindForm();
+    state.pad = initPad(document.getElementById("padCanvas"));
+    renderBar(c);
+    updateBarState();
+    if (signed) markSignedNotice(signed);
   }
 
-  function updateScroll() {
-    var sheet = $("#docSheet");
-    if (!sheet || !sheet.offsetHeight) return;
-    var rect = sheet.getBoundingClientRect();
-    if (rect.height < 200) return;
-    var total = rect.height - window.innerHeight * 0.5;
-    var seen = (window.innerHeight * 0.6) - rect.top;
-    var pct = Math.max(0, Math.min(100, Math.round((seen / Math.max(total, 1)) * 100)));
-    $("#scrollFill").style.width = pct + "%";
-    if (pct >= 97 || (document.getElementById("docEnd").getBoundingClientRect().top < window.innerHeight - 30)) {
-      if (!state.scrolled && state.step === 1) { state.scrolled = true; state.contentSeenAt = Date.now(); event("계약서 전문 확인 완료", "스크롤 100%"); }
-    }
-    $("#scrollText").textContent = state.scrolled ? "계약서 전문을 끝까지 확인하셨습니다." : "계약서를 아래로 내려 전문을 확인해 주세요 (" + pct + "%)";
-    $("#scrollState").className = "scrollstate" + (state.scrolled ? " is-done" : "");
-    refreshGates();
+  function summaryCard(c) {
+    var pays = c.pays.map(function (p) {
+      return '<div class="pay">' +
+        '<div class="pay__l"><span class="pay__k">' + esc(p.label) + '</span>' +
+        '<span class="pay__d">' + esc(p.due) + " · " + esc(p.desc) + "</span></div>" +
+        '<div class="pay__v">' + won(p.total) + "원<small>VAT 포함</small></div></div>";
+    }).join("");
+
+    var chips = (c.scope || []).map(function (s, i) {
+      return '<span class="chip' + (i ? " chip--burg" : "") + '">' + esc(s) + "</span>";
+    }).join("");
+
+    return '<section class="section"><div class="card sum">' +
+      '<div class="sum__top">' +
+      '<span class="sum__label">계 약 개 요</span>' +
+      '<p class="sum__name">' + esc(c.brand || SP.BRAND) + "</p>" +
+      '<p class="sum__store">' + esc(c.store || "") + " · 계약 당사자 " + esc(supOf(c).name) + "</p>" +
+      "</div>" +
+      '<div class="sum__amount"><div><span class="sum__amount-k">총 계약금액<small>VAT 포함</small></span></div>' +
+      '<div class="sum__amount-v"><strong>' + won(c.total) + "원</strong><span>공급가 " + won(c.supply) + " + 부가세 " + won(c.vat) + "</span></div></div>" +
+      '<div class="pays">' + pays + "</div>" +
+      '<div class="sum__addr"><b>대상 매장</b><span>' + esc(c.addr || "-") + "</span></div>" +
+      '<div class="chips">' + chips + "</div>" +
+      "</div></section>";
   }
 
-  /* ============================================================ 단계 이동 */
-  function setStep(n) {
-    state.step = n;
-    $$(".panel").forEach(function (p) { p.classList.toggle("is-active", Number(p.getAttribute("data-step")) === n); });
-    $$(".stepper__item").forEach(function (s) {
-      var v = Number(s.getAttribute("data-step"));
-      s.classList.toggle("is-active", v === n);
-      s.classList.toggle("is-done", v < n);
-    });
-    $("#actionbar").hidden = (state.view !== "contract" || n === 5);
-    var hints = {
-      1: "계약서 전문을 확인하고 핵심 조항을 체크해 주세요.",
-      2: "확인 문구를 한 글자씩 직접 타이핑해 주세요.",
-      3: "성명·연락처·이메일을 확인하고 자필로 서명해 주세요.",
-      4: "이메일 인증번호를 확인한 뒤 최종 체결해 주세요."
-    };
-    $("#actionbarHint").textContent = hints[n] || "";
-    $("#btnBack").hidden = n <= 1;
-    $("#btnNext").textContent = n === 4 ? "체결 단계로" : "다음 단계";
-    $("#btnNext").hidden = n === 4;
-    refreshGates();
-    var target = $("#panel-" + n);
-    if (target) window.scrollTo({ top: target.offsetTop - 90, behavior: "smooth" });
-    if (n === 3) setTimeout(pad.resize, 60);
+  function partyRow(k, v, empty) {
+    return '<div class="party__row"><div class="party__k">' + k + '</div><div class="party__v' +
+      (empty ? " party__v--empty" : "") + '">' + v + "</div></div>";
   }
 
-  function refreshGates() {
-    if (state.step === 1) {
-      var list = state.ackList || [];
-      var all = list.every(function (a) { return !!state.ack[a.i]; });
-      $("#btnNext").disabled = !(all && state.scrolled);
-    }
-    if (state.step === 2) {
-      $("#btnNext").disabled = !state.typedOk;
-    }
-    if (state.step === 3) {
-      var ok = $("#signerName").value.trim().length >= 2 &&
-        U.phoneDigits($("#signerPhone").value).length >= 10 &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("#signerEmail").value.trim()) &&
-        state.signature.hasInk;
-      $("#btnNext").disabled = !ok;
-      $("#finalFolderName").textContent = (state.currentSite || (state.model && state.model.site) || "해당 사업장") + " 폴더";
-    }
-    if (state.step === 4) {
-      $("#otpEmail").textContent = $("#signerEmail").value.trim() || "—";
-      $("#otpInput").disabled = !state.otp.sentAt;
-      $("#otpVerify").disabled = !state.otp.sentAt || state.otp.verified;
-      $("#finalize").disabled = !state.otp.verified;
-      renderFinalChecks();
-    }
+  function partiesCard(c) {
+    var S = supOf(c);
+    var sameOwner = S.bizNo === SP.SUPPLIERS.trade.bizNo;
+    return '<section class="section"><div class="card party">' +
+      '<div class="party__head party__head--gap">갑 (계약 당사자 · 전수 수행)<span>갑</span></div>' +
+      partyRow("상호", "<b>" + esc(S.name) + "</b>") +
+      partyRow("지위", "계약 당사자 · 전수 수행<br/>브랜드 소유자의 권한 위임을 받은 사업자") +
+      partyRow("대표자", esc(S.ceo)) +
+      partyRow("사업자등록번호", esc(S.bizNo)) +
+      (S.corpNo ? partyRow("법인등록번호", esc(S.corpNo)) : "") +
+      partyRow("주소", esc(S.addr)) +
+      partyRow("연락처", esc(S.tel) + " · " + esc(S.email)) +
+      partyRow("입금계좌", esc(S.bank)) +
+      partyRow("브랜드 소유자", sameOwner ? "갑과 동일 (개인사업자 아성투에버 무역 · 413-20-02352)"
+        : "개인사업자 아성투에버 무역<br/>대표 한성욱 · 413-20-02352") +
+      '<div class="party__head party__head--eul">을 (공급받는 자 · 점주)<span>서명자</span></div>' +
+      '<div class="party__row"><div class="party__k">상호</div><div class="party__v party__v--empty" id="out-biz">미입력</div></div>' +
+      '<div class="party__row"><div class="party__k">대표자 / 성명</div><div class="party__v party__v--empty" id="out-name">미입력</div></div>' +
+      '<div class="party__row"><div class="party__k">사업자등록번호<br/>/ 생년월일</div><div class="party__v party__v--empty" id="out-bizno">미입력</div></div>' +
+      '<div class="party__row"><div class="party__k">주소</div><div class="party__v party__v--empty" id="out-addr">미입력</div></div>' +
+      '<div class="party__row"><div class="party__k">연락처</div><div class="party__v party__v--empty" id="out-phone">미입력</div></div>' +
+      "</div></section>";
   }
 
-  $("#btnNext").addEventListener("click", function () {
-    if (this.disabled) return;
-    var n = state.step;
-    if (n === 1) {
-      if (!state.scrolled) { state.scrolled = true; }
-      event("1단계 완료", "핵심 조항 " + (state.ackList || []).length + "개 확인");
-      setStep(2);
-      $("#phraseInput").focus();
-    } else if (n === 2) {
-      event("자필 숙지 문구 입력", $("#phraseInput").value.trim());
-      state.typedAt = Date.now();
-      setStep(3);
-    } else if (n === 3) {
-      state.signer = { name: $("#signerName").value.trim(), phone: U.normalizePhone($("#signerPhone").value), email: $("#signerEmail").value.trim() };
-      state.otp.email = state.signer.email;
-      event("자필 서명 등록", state.signer.name + " · " + state.signature.dataUrl.length + " bytes");
-      setStep(4);
-    } else if (n === 4) {
-      $("#otpInput").focus();
-    }
-  });
-  $("#btnBack").addEventListener("click", function () {
-    if (state.step > 1) setStep(state.step - 1);
-  });
+  function clauseIndex(c) {
+    var chips = SP.CLAUSES.map(function (cl, i) {
+      return '<button type="button" data-clause="cl-' + (i + 1) + '">' + esc(cl.no) + " " + esc(cl.t) + "</button>";
+    }).join("");
+    return '<div class="clause__index" aria-label="조항 바로가기">' + chips + "</div>";
+  }
 
-  /* ============================================================ STEP 2 */
-  var PHRASE = (SP.DEFAULT_CONTRACT && SP.DEFAULT_CONTRACT.phrase) || "위 내용을 정확히 이해하고 숙지하였음";
-  function initPhrase() {
-    $("#phraseTarget").textContent = PHRASE;
-    $("#phraseLen").textContent = PHRASE.length;
-    var input = $("#phraseInput");
-    $("#phraseStatus").textContent = "0 / " + PHRASE.length + "자";
+  function clauseCard(c, cl) {
+    var body = [];
+    (cl.p || []).forEach(function (p) { body.push("<p>" + SP.rep(p, c) + "</p>"); });
 
-    function update() {
-      var v = input.value;
-      var ok = v.trim() === PHRASE;
-      state.typedOk = ok;
-      var idx = 0;
-      while (idx < v.length && idx < PHRASE.length && v[idx] === PHRASE[idx]) idx++;
-      if (!v.length) $("#phraseStatus").textContent = "0 / " + PHRASE.length + "자";
-      else if (ok) $("#phraseStatus").textContent = "✓ 문구가 정확히 일치합니다 (" + PHRASE.length + " / " + PHRASE.length + "자)";
-      else $("#phraseStatus").textContent = idx + "자까지 일치 · " + (PHRASE.length - v.length > 0 ? (PHRASE.length - v.length) + "자 남음" : "문구를 다시 확인해 주세요");
-      $("#phraseStatus").className = "status" + (ok ? " is-ok" : v.length ? " is-warn" : "");
-      refreshGates();
-    }
-    input.addEventListener("input", update);
-    ["paste", "drop"].forEach(function (t) {
-      input.addEventListener(t, function (e) {
-        e.preventDefault();
-        $("#pasteWarn").hidden = false;
-        setTimeout(function () { $("#pasteWarn").hidden = true; }, 2600);
-      });
-    });
-    input.addEventListener("beforeinput", function (e) {
-      if (e.inputType === "insertFromPaste" || e.inputType === "insertFromDrop") {
-        e.preventDefault();
-        $("#pasteWarn").hidden = false;
-        setTimeout(function () { $("#pasteWarn").hidden = true; }, 2600);
+    if (cl.table) {
+      if (cl.table.num) {
+        body.push('<div class="scope">');
+        cl.table.rows.forEach(function (r, i) {
+          body.push('<div class="scope__item"><span class="scope__n">' + (i + 1) + "</span>" +
+            '<span class="scope__t">' + esc(r[0]) + "</span>" +
+            '<p class="scope__d">' + SP.rep(esc(r[1]), c) + "</p></div>");
+        });
+        body.push("</div>");
+      } else {
+        body.push('<div class="tl">');
+        cl.table.rows.forEach(function (r) {
+          body.push('<div class="tl__item"><div class="tl__d">' + SP.rep(esc(r[0]), c) + "</div>" +
+            '<p class="tl__k">' + SP.rep(esc(r[1]), c) + "</p>" +
+            '<p class="tl__v">' + SP.rep(esc(r[2]), c) + "</p></div>");
+        });
+        body.push("</div>");
       }
-    });
-    input.addEventListener("copy", function (e) { e.preventDefault(); });
+    }
+    if (cl.pay) body.push(payTable(c));
+    if (cl.list) {
+      body.push('<ol class="clause__list">' + cl.list.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>");
+    }
+    (cl.after || []).forEach(function (p) { body.push("<p>" + SP.rep(p, c) + "</p>"); });
+    if (cl.no === "제7조" && c.extra) body.push("<p>⑥ 【특약 3】 " + esc(c.extra) + "</p>");
+
+    return '<details class="clause" id="cl-' + (SP.CLAUSES.indexOf(cl) + 1) + '" open>' +
+      '<summary class="clause__sum"><span class="clause__no">' + esc(cl.no) + "</span>" +
+      '<span class="clause__t">' + esc(cl.t) + '</span><span class="clause__x"></span></summary>' +
+      '<div class="clause__body">' + body.join("") + "</div></details>";
   }
 
-  /* ============================================================ STEP 3 : 서명 패드 */
-  function SignaturePad(canvas) {
-    var self = this;
-    var ctx = canvas.getContext("2d");
-    var strokes = [], current = null, drawing = false;
-    var dpr = 1;
+  function payTable(c) {
+    var rows = c.pays.map(function (p) {
+      return '<div class="paytable__row"><div class="paytable__top">' +
+        '<span class="paytable__k">' + esc(p.label) + "</span>" +
+        '<span class="paytable__v">' + won(p.total) + "원</span></div>" +
+        '<p class="paytable__d">' + esc(p.due) + " · " + esc(p.desc) + "</p>" +
+        '<p class="paytable__s">공급가액 ' + won(p.supply) + "원 + 부가세 " + won(p.vat) + "원</p></div>";
+    }).join("");
+    return '<div class="paytable">' + rows +
+      '<div class="paytable__total"><span>합계 (VAT 포함)</span><strong>' + won(c.total) + "원</strong></div>" +
+      '<div class="paytable__total" style="background:#FCFDFC;color:#6B7671;font-weight:600">' +
+      "<span>공급가액 " + won(c.supply) + "원 + 부가세 " + won(c.vat) + "원</span><span></span></div></div>";
+  }
 
-    function setup() {
-      var rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 3);
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.scale(dpr, dpr);
-      ctx.lineJoin = "round";
+  function closingBlock(c) {
+    var ko = dateKo(c.written) || dateKo(ymdKst().replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"));
+    return '<div class="closing"><p>' + esc(SP.CLOSING) + "</p>" +
+      '<p class="closing__date">' + esc(ko) + "</p></div>";
+  }
+
+  function signBox(c) {
+    var S = supOf(c);
+    return '<section class="section"><div class="card signbox"><div class="signbox__grid">' +
+      '<div class="signbox__cell"><div class="signbox__who signbox__who--gap">갑 · 계약 당사자</div>' +
+      '<p class="signbox__name">' + esc(S.name) + "</p>" +
+      '<p class="signbox__meta">대표자 ' + esc(S.ceo.replace(/\s*\(.*\)/, "")) + "<br/>" + esc(S.bizNo) + "</p>" +
+      '<img class="seal" src="' + esc(S.seal || "assets/seal.png") + '" alt="' + esc(S.name) + ' 인감" />' +
+      "</div>" +
+      '<div class="signbox__cell"><div class="signbox__who signbox__who--eul">을 · 점주</div>' +
+      '<p class="signbox__name" id="sign-name">—</p>' +
+      '<p class="signbox__meta" id="sign-bizno">사업자등록번호 —</p>' +
+      '<div class="signbox__pad" id="sign-pad"><span>손가락 서명</span></div>' +
+      "</div></div>" +
+      '<div class="signbox__note">' + esc(SP.CLOSING_NOTE) + "</div></div></section>";
+  }
+
+  function field(id, label, opts) {
+    opts = opts || {};
+    return '<div class="field"><label for="' + id + '">' + label +
+      (opts.req ? '<span class="req">*</span>' : '<span class="opt">' + (opts.optText || "선택") + "</span>") + "</label>" +
+      '<input id="' + id + '" name="' + id + '" type="' + (opts.type || "text") + '" ' +
+      'inputmode="' + (opts.inputmode || "text") + '" autocomplete="' + (opts.ac || "off") + '" ' +
+      'value="' + esc(opts.val || "") + '" ' +
+      'placeholder="' + esc(opts.ph || "") + '" />' +
+      (opts.hint ? '<p class="field__hint">' + opts.hint + "</p>" : "") + "</div>";
+  }
+
+  function eulFormCard() {
+    return '<section class="section" id="sec-form"><div class="section__head">' +
+      '<h2 class="section__title">을 정보 입력 <small>계약서에 그대로 기재됩니다</small></h2></div>' +
+      '<div class="card form">' +
+      field("f-name", "성함", { req: true, ph: "예) 홍길동", ac: "name" }) +
+      '<div class="field--split">' +
+      field("f-biz", "상호명", { ph: "예) 황금꽃게보리밥", ac: "organization" }) +
+      field("f-bizno", "사업자번호 / 생년월일", { ph: "000-00-00000", inputmode: "numeric" }) +
+      "</div>" +
+      field("f-phone", "연락처", { req: true, type: "tel", inputmode: "tel", ph: "010-0000-0000", ac: "tel" }) +
+      field("f-addr", "주소", { req: true, ph: "예) 경기도 화성시 …", ac: "street-address" }) +
+      "</div></section>";
+  }
+
+  function padCard() {
+    return '<section class="section" id="sec-pad"><div class="section__head">' +
+      '<h2 class="section__title">손가락 서명 <small>아래 칸에 직접 서명해 주세요</small></h2></div>' +
+      '<div class="card padbox">' +
+      '<div class="padbox__head"><span class="padbox__title">서명<span class="req">*</span></span>' +
+      '<button type="button" class="padbox__reset" id="padReset">다시 쓰기</button></div>' +
+      '<div class="pad" id="pad"><canvas id="padCanvas"></canvas>' +
+      '<div class="pad__hint"><b>손가락으로 서명해 주세요</b><span>서명이 끝나면 아래 [동의]에 체크하세요</span></div></div>' +
+      '<p class="pad__line"><span>서명자 : <b id="pad-name">—</b></span><span>화면을 회전하면 다시 써 주세요</span></p>' +
+      "</div></section>";
+  }
+
+  function consentCard() {
+    return '<section class="section" id="sec-consent"><div class="card">' +
+      '<div class="consent"><input type="checkbox" id="f-consent" />' +
+      '<label for="f-consent">위 계약서의 <b>전문을 확인</b>하였고, 전자서명으로 체결하는 것에 <b>동의</b>합니다. ' +
+      "본 동의는 「전자문서 및 전자서명법」에 따른 전자서명으로서 서면 서명과 동일한 효력을 가집니다.</label></div>" +
+      "</div></section>";
+  }
+
+  /* ------------------------------------------------------------- 하단 바 */
+  function renderBar(c) {
+    bar.hidden = false;
+    bar.innerHTML = '<div class="actionbar__inner">' +
+      '<div class="actionbar__status" id="barStatus"></div>' +
+      '<button type="button" class="btn btn--primary" id="btnSubmit">' +
+      '<svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>' +
+      "서명 완료 및 제출</button></div>";
+    document.getElementById("btnSubmit").addEventListener("click", onSubmit);
+  }
+
+  function eulValues() {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; };
+    return {
+      name: g("f-name"), biz: g("f-biz"), bizno: g("f-bizno"),
+      phone: g("f-phone"), addr: g("f-addr"),
+      consent: !!(document.getElementById("f-consent") && document.getElementById("f-consent").checked),
+      signed: !!(state.pad && state.pad.hasInk())
+    };
+  }
+
+  function updateBarState() {
+    var v = eulValues();
+    var infoOk = v.name.length >= 2 && v.phone.replace(/\D/g, "").length >= 9 && v.addr.length >= 5;
+    var st = document.getElementById("barStatus");
+    if (!st) return;
+    var dot = function (ok, label) {
+      return '<span style="display:inline-flex;align-items:center;gap:4px;color:' + (ok ? "#2D6A4F" : "#9AA49E") + '">' +
+        '<span style="width:5px;height:5px;border-radius:50%;background:' + (ok ? "#2D6A4F" : "#C6D0C9") + '"></span>' + label + "</span>";
+    };
+    st.innerHTML = dot(infoOk, "정보") + dot(v.signed, "서명") + dot(v.consent, "동의") +
+      '<span style="color:#B0BAB4">' + (state.gasUrl ? "드라이브 저장" : "로컬 테스트") + "</span>";
+  }
+
+  function bindForm() {
+    ["f-name", "f-biz", "f-bizno", "f-phone", "f-addr"].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (!e) return;
+      var sync = function () { syncEul(); updateBarState(); };
+      e.addEventListener("input", sync);
+      e.addEventListener("change", sync);
+    });
+    var cons = document.getElementById("f-consent");
+    if (cons) cons.addEventListener("change", updateBarState);
+
+    var reset = document.getElementById("padReset");
+    if (reset) reset.addEventListener("click", function () {
+      state.pad.clear();
+      var sp = document.getElementById("sign-pad");
+      if (sp) sp.innerHTML = "<span>손가락 서명</span>";
+      updateBarState();
+    });
+
+    window.addEventListener("orientationchange", function () {
+      setTimeout(function () { if (state.pad) state.pad.resize(); }, 260);
+    });
+  }
+
+  function syncEul() {
+    var v = eulValues();
+    var set = function (id, val, empty) {
+      var e = document.getElementById(id);
+      if (!e) return;
+      e.textContent = val || "미입력";
+      e.classList.toggle("party__v--empty", !val);
+    };
+    set("out-biz", v.biz);
+    set("out-name", v.name);
+    set("out-bizno", v.bizno);
+    set("out-addr", v.addr);
+    set("out-phone", v.phone);
+
+    var sn = document.getElementById("sign-name");
+    if (sn) sn.textContent = v.name || "—";
+    var sb = document.getElementById("sign-bizno");
+    if (sb) sb.textContent = "사업자등록번호 " + (v.bizno || "—");
+    var pn = document.getElementById("pad-name");
+    if (pn) pn.textContent = v.name || "—";
+
+    if (state.pad && state.pad.hasInk() && v.name) {
+      var sp = document.getElementById("sign-pad");
+      if (sp && !sp.querySelector("img")) {
+        sp.innerHTML = '<img src="' + state.pad.dataUrl() + '" alt="을 서명" />';
+      }
+    }
+  }
+
+  function markSignedNotice(rec) {
+    var box = document.getElementById("sec-consent");
+    if (!box) return;
+    var d = document.createElement("div");
+    d.className = "notice notice--ok";
+    d.innerHTML = "<span>이 계약은 <b>" + esc(rec.signedAt) + "</b>에 체결되었습니다. 같은 계약을 다시 제출하면 새 체결로 기록됩니다.</span>";
+    box.appendChild(d);
+  }
+
+  /* ------------------------------------------------------------- 서명 패드 */
+  function initPad(canvas) {
+    var ctx = canvas.getContext("2d");
+    var strokes = [];
+    var cur = null;
+    var drawing = false;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var W = 0, H = 0;
+
+    function resize() {
+      var t = document.getElementById("pad");
+      if (!t) return;
+      var r = t.getBoundingClientRect();
+      W = Math.max(1, Math.round(r.width));
+      H = Math.max(1, Math.round(r.height));
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineWidth = 2.8;
       ctx.lineCap = "round";
-      ctx.strokeStyle = "#10261f";
-      ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#161B18";
       redraw();
     }
-    function redraw() {
-      var rect = canvas.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-      strokes.forEach(function (stroke) {
-        if (!stroke.length) return;
-        ctx.beginPath();
-        ctx.moveTo(stroke[0].x, stroke[0].y);
-        for (var i = 1; i < stroke.length; i++) {
-          var p0 = stroke[i - 1], p1 = stroke[i];
-          var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
-          ctx.quadraticCurveTo(p0.x, p0.y, mx, my);
-        }
-        var last = stroke[stroke.length - 1];
-        ctx.lineTo(last.x, last.y);
-        ctx.stroke();
-      });
-    }
+
     function pos(e) {
       var r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top, t: Date.now(), p: e.pressure || 0.5 };
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
     }
-    canvas.addEventListener("pointerdown", function (e) {
-      e.preventDefault();
-      drawing = true;
-      canvas.setPointerCapture(e.pointerId);
-      current = [pos(e)];
-      strokes.push(current);
+
+    function drawStroke(s) {
+      if (!s.pts.length) return;
       ctx.beginPath();
-      ctx.moveTo(current[0].x, current[0].y);
-      $("#signPlaceholder").hidden = true;
-      $("#signPreview").hidden = true;
-    });
-    canvas.addEventListener("pointermove", function (e) {
-      if (!drawing) return;
-      e.preventDefault();
-      var p = pos(e);
-      current.push(p);
-      var prev = current[current.length - 2];
-      ctx.beginPath();
-      ctx.moveTo(prev.x, prev.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
-    function end(e) {
-      if (!drawing) return;
-      drawing = false;
-      try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
-      self.update();
-    }
-    canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", end);
-    canvas.addEventListener("pointerleave", function (e) { if (drawing) end(e); });
-
-    this.resize = setup;
-    this.clear = function () { strokes = []; setup(); self.update(); };
-    this.undo = function () { strokes.pop(); redraw(); self.update(); };
-    this.isEmpty = function () { return strokes.length === 0; };
-    this.update = function () {
-      var has = strokes.some(function (s) { return s.length > 2; });
-      state.signature.hasInk = has;
-      $("#signStatus").textContent = has ? "서명이 입력되었습니다." : "서명 전";
-      $("#signStatus").className = "signpad__status" + (has ? " is-ok" : "");
-      $("#signPreview").hidden = !has;
-      if (has) {
-        state.signature.dataUrl = self.toDataURL();
-        $("#signPreviewImg").src = state.signature.dataUrl;
-        $("#signPreviewName").textContent = ($("#signerName").value.trim() || "○○○") + " (서명)";
-      }
-      refreshGates();
-    };
-    this.toDataURL = function () {
-      // 잉크 영역만 잘라 투명 PNG 로 내보냅니다.
-      var rect = canvas.getBoundingClientRect();
-      var w = Math.round(rect.width * dpr), h = Math.round(rect.height * dpr);
-      var src = ctx.getImageData(0, 0, w, h);
-      var minX = w, minY = h, maxX = 0, maxY = 0, found = false;
-      for (var y = 0; y < h; y += 2) {
-        for (var x = 0; x < w; x += 2) {
-          if (src.data[(y * w + x) * 4 + 3] > 20) {
-            found = true;
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-          }
-        }
-      }
-      if (!found) return "";
-      var pad = Math.round(10 * dpr);
-      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
-      maxX = Math.min(w, maxX + pad); maxY = Math.min(h, maxY + pad);
-      var out = document.createElement("canvas");
-      out.width = maxX - minX; out.height = maxY - minY;
-      var octx = out.getContext("2d");
-      octx.putImageData(src, -minX, -minY);
-      return out.toDataURL("image/png");
-    };
-    setup();
-  }
-  var pad = null;
-
-  function initSigner() {
-    $("#signerName").addEventListener("input", function () {
-      $("#signPreviewName").textContent = (this.value.trim() || "○○○") + " (서명)";
-      refreshGates();
-    });
-    $("#signerPhone").addEventListener("input", function () {
-      var d = this.value.replace(/[^0-9]/g, "").slice(0, 11);
-      if (d.length >= 7) this.value = d.slice(0, 3) + "-" + d.slice(3, d.length > 10 ? 7 : 6) + "-" + (d.length > 10 ? d.slice(7) : d.slice(6));
-      else this.value = d;
-      refreshGates();
-    });
-    $("#signerEmail").addEventListener("input", refreshGates);
-    $("#signClear").addEventListener("click", function () { pad.clear(); });
-    $("#signUndo").addEventListener("click", function () { pad.undo(); });
-  }
-
-  /* ============================================================ STEP 4 : OTP */
-  function initOtp() {
-    $("#otpSend").addEventListener("click", function () {
-      var email = $("#signerEmail").value.trim();
-      var btn = this;
-      btn.disabled = true;
-      $("#otpLog").textContent = "인증번호를 발송하고 있습니다…";
-      SP.otp.send({
-        contractId: state.contractId || (state.model && state.model.no) || "",
-        email: email, name: $("#signerName").value.trim(), title: state.model ? state.model.title : ""
-      }).then(function (res) {
-        state.otp.sentAt = res.sentAt || Date.now();
-        state.otp.issuedAt = state.otp.sentAt;
-        state.otp.email = email;
-        state.otp.attempts = 0;
-        state.otp.verified = false;
-        event("이메일 인증번호 발송", U.maskEmail(email));
-        $("#otpInput").value = "";
-        $("#otpLog").textContent = "인증번호를 발송했습니다. 메일함(스팸함 포함)을 확인해 주세요.";
-        if (res.demoCode) {
-          $("#otpDemo").hidden = false;
-          $("#otpDemoCode").textContent = res.demoCode;
-        } else {
-          $("#otpDemo").hidden = true;
-        }
-        startOtpTimer();
-        refreshGates();
-      }).catch(function (err) {
-        $("#otpLog").textContent = err.message || "발송에 실패했습니다.";
-      }).then(function () { btn.disabled = false; });
-    });
-
-    $("#otpInput").addEventListener("input", function () {
-      this.value = this.value.replace(/[^0-9]/g, "").slice(0, 6);
-      refreshGates();
-      if (this.value.length === 6) verifyOtp();
-    });
-
-    $("#otpVerify").addEventListener("click", verifyOtp);
-
-    $("#otpEditEmail").addEventListener("click", function () { setStep(3); $("#signerEmail").focus(); });
-  }
-
-  function verifyOtp() {
-    var code = $("#otpInput").value.replace(/[^0-9]/g, "");
-    if (code.length !== 6) { $("#otpLog").textContent = "6자리 인증번호를 입력해 주세요."; return; }
-    $("#otpLog").textContent = "확인 중…";
-    SP.otp.verify({
-      contractId: state.contractId || (state.model && state.model.no) || "",
-      email: $("#signerEmail").value.trim(), code: code
-    }).then(function (res) {
-      state.otp.verified = true;
-      state.otp.verifiedAt = res.verifiedAt || Date.now();
-      state.otp.issuedAt = res.issuedAt || state.otp.issuedAt;
-      $("#otpLog").textContent = "이메일 인증이 완료되었습니다. 아래 ‘전자계약 체결’ 버튼을 눌러 주세요.";
-      $("#otpDemo").hidden = true;
-      event("이메일 인증번호 일치", U.maskEmail(state.otp.email) + " · 인증 " + kst(state.otp.verifiedAt));
-      refreshGates();
-      $("#finalize").scrollIntoView({ behavior: "smooth", block: "center" });
-    }).catch(function (err) {
-      state.otp.attempts++;
-      $("#otpLog").textContent = err.message || "인증번호가 일치하지 않습니다.";
-      $("#otpInput").focus();
-      $("#otpInput").select();
-    });
-  }
-
-  var otpTimer = null;
-  function startOtpTimer() {
-    clearInterval(otpTimer);
-    otpTimer = setInterval(function () {
-      var left = 10 * 60 * 1000 - (Date.now() - state.otp.sentAt);
-      if (left <= 0 || state.otp.verified) {
-        clearInterval(otpTimer);
-        $("#otpTimer").textContent = state.otp.verified ? "인증 완료" : "유효시간 만료";
+      if (s.pts.length === 1) {
+        ctx.arc(s.pts[0].x, s.pts[0].y, 1.4, 0, Math.PI * 2);
+        ctx.fillStyle = "#161B18";
+        ctx.fill();
         return;
       }
-      var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
-      $("#otpTimer").textContent = m + ":" + ("0" + s).slice(-2);
-    }, 500);
-  }
-
-  function renderFinalChecks() {
-    var items = [
-      { ok: (state.ackList || []).length > 0 && (state.ackList || []).every(function (a) { return !!state.ack[a.i]; }), t: "핵심 조항 숙지 확인" },
-      { ok: state.typedOk, t: "자필 숙지 문구 입력" },
-      { ok: state.signature.hasInk && $("#signerName").value.trim().length >= 2, t: "성명 입력 및 자필 서명" },
-      { ok: state.otp.verified, t: "이메일 6자리 인증" }
-    ];
-    $("#finalChecks").innerHTML = items.map(function (i) {
-      return '<li class="' + (i.ok ? "is-ok" : "") + '"><span>' + (i.ok ? "✓" : "○") + "</span>" + i.t + "</li>";
-    }).join("");
-    var all = items.every(function (i) { return i.ok; });
-    $("#finalState").className = "finalbox__state" + (all ? " is-ready" : "");
-    $("#finalState").querySelector("p").textContent = all ? "모든 확인이 끝났습니다. 아래 버튼을 누르면 계약이 체결됩니다." : "① 핵심 조항 확인 · ② 자필 숙지 · ③ 자필 서명 · ④ 이메일 인증을 모두 마치면 체결 버튼이 열립니다.";
-  }
-
-  /* ============================================================ 체결 */
-  $("#finalize").addEventListener("click", function () {
-    var btn = this;
-    btn.disabled = true;
-    btn.textContent = "체결 처리 중…";
-    state.signer = { name: $("#signerName").value.trim(), phone: U.normalizePhone($("#signerPhone").value), email: $("#signerEmail").value.trim() };
-    var now = Date.now();
-    var no = state.model.no || ("SP-" + kstDate(now).replace(/[^0-9]/g, "").slice(0, 8) + "-" + U.randomToken(2).toUpperCase());
-    var site = state.currentSite || state.model.site || state.model.gab.name || "미지정 사업장";
-    var checks = (state.ackList || []).map(function (a) {
-      return { clause: a.no, label: a.label, checked: !!state.ack[a.i] };
-    });
-    var record = {
-      version: 1,
-      no: no,
-      cid: state.contractId || state.model.cid || "",
-      title: state.model.title,
-      site: site,
-      phone: state.model.phone || (SP.session.get() ? SP.session.get().user.phone : ""),
-      signer: state.signer,
-      typedPhrase: $("#phraseInput").value.trim(),
-      typedAt: state.typedAt,
-      keyChecks: checks,
-      otp: { email: state.otp.email || state.signer.email, issuedAt: state.otp.issuedAt, verifiedAt: state.otp.verifiedAt, method: SP.isLive() ? "email" : "email(체험모드)" },
-      signature: state.signature.dataUrl,
-      events: state.events.slice(),
-      ua: navigator.userAgent,
-      platform: navigator.platform || "",
-      screen: (window.screen ? window.screen.width + "x" + window.screen.height : ""),
-      viewport: window.innerWidth + "x" + window.innerHeight,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      language: navigator.language,
-      startedAt: state.startedAt,
-      completedAtMs: now,
-      completedAt: kst(now)
-    };
-    event("전자계약 체결", "계약번호 " + no);
-    record.events = state.events.slice();
-    var body = JSON.stringify(Object.assign({}, record, { hash: "" }));
-    U.sha256hex(body).then(function (hash) {
-      record.hash = hash;
-      return SP.complete({ contractId: state.contractId || record.cid || record.no, payload: state.model, record: record });
-    }).then(function (res) {
-      state.serverStatus = res && res.server === "demo" ? "체험 모드: 이 브라우저에만 저장되었습니다(서버 기록 없음)." : "서버에 저장되었습니다. 보관 폴더: " + site;
-      if (res && res.server === "demo") state.completedLocal = true;
-      renderDone(record, { saved: true });
-      setStep(5);
-      btn.textContent = "전자계약 체결";
-    }).catch(function (err) {
-      // 서버 저장에 실패해도 체결본 자체는 화면에 남기고, 실패 사실을 명확히 표시합니다.
-      state.serverStatus = "서버 저장 실패: " + (err.message || "알 수 없는 오류") + " — 체결본은 인쇄·JSON으로 보관해 주세요.";
-      if (!record.hash) record.hash = "";
-      renderDone(record, { saved: false });
-      setStep(5);
-      btn.textContent = "전자계약 체결";
-    });
-  });
-
-  function renderDone(record, opt) {
-    state.completed = record;
-    state.completedSaved = !!(opt && opt.saved);
-    var m = state.model;
-    m.no = record.no;
-    $("#doneSub").textContent = record.title + " · " + record.site + " 폴더에 보관되었습니다.";
-    $("#doneNo").textContent = record.no;
-    $("#doneAt").textContent = record.completedAt;
-    $("#doneSigner").textContent = record.signer.name + " (" + record.signer.email + ")";
-    $("#doneOtp").textContent = record.otp && record.otp.verifiedAt ? "완료 · " + kst(record.otp.verifiedAt) : "완료";
-    $("#doneFolder").textContent = "보관함 / " + record.site;
-    $("#doneServer").textContent = state.serverStatus || "";
-
-    // 체결본
-    $("#fdTitle").textContent = U.fillPlaceholders(m.title, m);
-    $("#fdNo").textContent = "계약번호 " + record.no;
-    $("#fdAt").textContent = record.completedAt;
-    $("#fdParties").innerHTML =
-      partyBlock("갑", "의뢰인 (매장·점주)", m.gab, "", true) +
-      partyBlock("을", "대행사 (서비스 제공자)", m.eul, m.eul.staff ? '<div><dt>담당</dt><dd>' + esc(m.eul.staff) + "</dd></div>" : "", true);
-    $("#fdSummary").innerHTML = '<p class="doc__summary-title">계약 내용 요약</p><dl class="summary">' +
-      U.summaryRows(m).map(function (r) { return "<div><dt>" + esc(r.k) + "</dt><dd>" + esc(U.fillPlaceholders(r.v, m)) + "</dd></div>"; }).join("") + "</dl>";
-    $("#fdClauses").innerHTML = m.clauses.map(function (c) {
-      return '<article class="clause' + (c.key ? " clause--key" : "") + '">' +
-        '<header class="clause__head"><span class="clause__no">' + esc(c.no) + "</span><h4>" + esc(c.title) + "</h4></header>" +
-        '<div class="clause__body">' + nl2p(U.fillPlaceholders(c.body, m)) + "</div></article>";
-    }).join("");
-    $("#fdSpecial").innerHTML = (m.special || "").trim() ? '<article class="clause clause--special"><header class="clause__head"><span class="clause__no">특약</span><h4>특약사항</h4></header><div class="clause__body">' + nl2p(U.fillPlaceholders(m.special, m)) + "</div></article>" : "";
-    $("#fdNotices").innerHTML = m.notices.length ? '<div class="notices"><p class="notices__title">■ 싸인패스 핵심 고지 사항 <span>(필독 · 분쟁 예방 조항)</span></p><ol class="notices__list">' +
-      m.notices.map(function (n) { return "<li><b>" + esc(n.title) + "</b><p>" + esc(U.fillPlaceholders(n.body, m)) + "</p></li>"; }).join("") + "</ol></div>" : "";
-
-    $("#fdSignBlock").innerHTML =
-      '<div class="signblock__grid">' +
-        '<div class="signblock__cell"><p class="signblock__role">갑 · 의뢰인</p>' +
-          '<p class="signblock__name">' + esc(m.gab.name) + "</p>" +
-          "<p>대표자 : " + esc(m.gab.ceo) + "</p>" +
-          (m.gab.tel ? "<p>연락처 : " + esc(m.gab.tel) + "</p>" : "") +
-          '<div class="signblock__sign"><img src="' + record.signature + '" alt="' + esc(record.signer.name) + ' 자필 서명" /><span>' + esc(record.signer.name) + " (서명)</span></div>" +
-          '<p class="signblock__date">' + record.completedAt.slice(0, 12) + "</p></div>" +
-        '<div class="signblock__cell"><p class="signblock__role">을 · 대행사</p>' +
-          "<p class=\"signblock__name\">유한회사 아성투에버</p>" +
-          "<p>대표이사 : 한성욱 (인)</p>" +
-          "<p>담당 : 김가온 대리</p>" +
-          '<div class="signblock__sign signblock__sign--stamp"><span>한성욱 (인)</span></div>' +
-          '<p class="signblock__date">' + record.completedAt.slice(0, 12) + "</p></div>" +
-      "</div>" +
-      '<div class="signblock__phrase"><b>자필 확인</b> : “' + esc(record.typedPhrase) + '” — ' + esc(record.signer.name) + " 직접 입력 · " + esc(kst(record.typedAt)) + "</div>" +
-      '<div class="signblock__email"><b>이메일 인증 완료</b> : ' + esc(record.otp.email) + " · " + esc(kst(record.otp.verifiedAt)) + "</div>";
-
-    // 감사추적
-    $("#auditRows").innerHTML = (record.events || []).map(function (e, i) {
-      return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(e.label) + "</b>" + (e.detail ? "<span>" + esc(e.detail) + "</span>" : "") + "</td><td>" + esc(kst(e.at)) + "</td></tr>";
-    }).join("");
-    var facts = [
-      ["계약번호", record.no],
-      ["보관 폴더", "보관함 / " + record.site],
-      ["계약서", record.title],
-      ["서명자", record.signer.name],
-      ["연락처", record.signer.phone],
-      ["이메일", record.signer.email],
-      ["핵심 조항 확인", (record.keyChecks || []).length + "개 · " + (record.keyChecks || []).filter(function (c) { return c.checked; }).length + "개 확인"],
-      ["자필 문구", record.typedPhrase],
-      ["이메일 인증", "발송 " + kst(record.otp.issuedAt) + " · 일치 " + kst(record.otp.verifiedAt)],
-      ["접속 기기", record.ua],
-      ["화면 / 뷰포트", record.screen + " / " + record.viewport],
-      ["시간대 / 언어", record.timezone + " / " + record.language],
-      ["체결일시", record.completedAt + " (KST)"]
-    ];
-    $("#auditFacts").innerHTML = facts.map(function (f) { return "<div><dt>" + esc(f[0]) + "</dt><dd>" + esc(f[1] || "—") + "</dd></div>"; }).join("");
-    $("#auditHash").textContent = record.hash || "—";
-    $("#auditCaution").innerHTML = "본 기록은 자체 수집 증거로, 서명 의사·시점을 확인하는 보조 자료입니다. 법적 효력은 사안별로 판단될 수 있으며, 고액·분쟁 소지가 큰 계약에는 본인인증·시점확인(TSA)이 포함된 전문 전자서명 서비스를 함께 쓰시길 권합니다." +
-      (record.hash ? "" : " <b>(무결성 해시는 보안 컨텍스트(https)에서 생성됩니다.)</b>");
-  }
-
-  /* ------------------------------------------------ 완료 화면 액션 */
-  $("#btnPrint").addEventListener("click", function () { window.print(); });
-  $("#btnJson").addEventListener("click", function () {
-    if (!state.completed) return;
-    var blob = new Blob([JSON.stringify(state.completed, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = state.completed.no + "_체결기록.json";
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
-  });
-  $("#btnCopy").addEventListener("click", function () {
-    var r = state.completed; if (!r) return;
-    var lines = [
-      "■ " + r.title + " — 전자계약 체결 확인",
-      "계약번호: " + r.no,
-      "체결일시: " + r.completedAt + " (KST)",
-      "보관 폴더: 보관함 / " + r.site,
-      "서명자: " + r.signer.name + " / " + r.signer.phone + " / " + r.signer.email,
-      "자필 확인 문구: \"" + r.typedPhrase + "\"",
-      "이메일 인증: " + kst(r.otp.issuedAt) + " 발송 → " + kst(r.otp.verifiedAt) + " 일치",
-      "핵심 조항 확인: " + (r.keyChecks || []).map(function (c) { return c.clause; }).join(", "),
-      "SHA-256: " + (r.hash || "-"),
-      "",
-      "[기록]"
-    ].concat((r.events || []).map(function (e) { return "- " + kst(e.at) + "  " + e.label + (e.detail ? " (" + e.detail + ")" : ""); }));
-    var text = lines.join("\n");
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () {
-      $("#btnCopy").textContent = "복사되었습니다";
-      setTimeout(function () { $("#btnCopy").textContent = "증명서 텍스트 복사"; }, 1800);
-    }).catch(function () {
-      window.prompt("아래 내용을 복사해 주세요", text);
-    });
-  });
-  $("#btnInbox").addEventListener("click", goInbox);
-  $("#btnRestart").addEventListener("click", function () {
-    location.href = location.pathname;
-  });
-  $("#backToInbox").addEventListener("click", goInbox);
-
-  /* ============================================================ 보관함 이동 */
-  function goInbox() {
-    if (!SP.session.get()) { goHome(); return; }
-    state.step = 1;
-    loadInbox(true);
-  }
-  function goHome() {
-    showView("home");
-    state.model = null; state.contractId = ""; state.pendingCid = ""; state.events = [];
-    $("#stepper").hidden = false;
-    $("#gate").hidden = true;
-  }
-
-  /* ============================================================ 관리자 모드 */
-  function openAdmin() {
-    $("#adminPanel").hidden = false;
-    $("#actionbar").hidden = true;
-    $("#view-home").hidden = true;
-    $("#hero").hidden = true;
-    $("#app").hidden = true;
-    window.scrollTo({ top: 0 });
-    fillAdminDefaults();
-  }
-  function closeAdmin() {
-    $("#adminPanel").hidden = true;
-    $("#app").hidden = false;
-    location.href = location.pathname;
-  }
-
-  function adminModel() {
-    var m = U.clone(SP.DEFAULT_CONTRACT);
-    m.title = $("#admTitle").value.trim() || m.title;
-    m.no = $("#admNo").value.trim();
-    m.date = $("#admDate").value || "";
-    m.period = $("#admPeriod").value.trim() || "[계약기간]";
-    m.amount = $("#admAmount").value.replace(/[^0-9]/g, "") || "[계약금액]";
-    m.phone = U.normalizePhone($("#admPhone").value);
-    m.site = $("#admSiteName").value.trim();
-    m.siteNo = $("#admGabBiz").value.trim();
-    m.gab = {
-      name: $("#admSiteName").value.trim() || "[상호명]",
-      ceo: $("#admGabCeo").value.trim() || "[대표자명]",
-      bizno: $("#admGabBiz").value.trim() || "[사업자번호]",
-      addr: $("#admGabAddr").value.trim() || "[주소]",
-      tel: $("#admGabTel").value.trim() || "[연락처]",
-      email: $("#admGabEmail").value.trim() || "[이메일]"
-    };
-    m.special = $("#admSpecial").value.trim();
-    var rows = $$("#admClauses .admclause");
-    if (rows.length) {
-      m.clauses = rows.map(function (row, i) {
-        return {
-          no: $(".admclause__no", row).value.trim() || ("제" + (i + 1) + "조"),
-          title: $(".admclause__title", row).value.trim(),
-          body: $(".admclause__body", row).value,
-          key: $(".admclause__key", row).checked
-        };
-      });
+      ctx.moveTo(s.pts[0].x, s.pts[0].y);
+      for (var i = 1; i < s.pts.length - 1; i++) {
+        var mx = (s.pts[i].x + s.pts[i + 1].x) / 2;
+        var my = (s.pts[i].y + s.pts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(s.pts[i].x, s.pts[i].y, mx, my);
+      }
+      var last = s.pts[s.pts.length - 1];
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
     }
-    return m;
-  }
 
-  function fillAdminDefaults() {
-    var d = SP.DEFAULT_CONTRACT;
-    if (!$("#admTitle").value) $("#admTitle").value = d.title;
-    if (!$("#admSiteName").value) $("#admSiteName").value = "(주)샘플푸드";
-    if (!$("#admGabCeo").value) $("#admGabCeo").value = "홍길동";
-    if (!$("#admGabEmail").value) $("#admGabEmail").value = "sample@example.com";
-    if (!$("#admDate").value) $("#admDate").value = new Date().toISOString().slice(0, 10);
-    if (!$("#admClauses").children.length) {
-      $("#admClauses").innerHTML = d.clauses.map(function (c, i) {
-        return '<div class="admclause">' +
-          '<div class="admclause__row"><input class="field__input admclause__no" type="text" value="' + esc(c.no) + '" aria-label="조항 번호" />' +
-          '<input class="field__input admclause__title" type="text" value="' + esc(c.title) + '" aria-label="조항 제목" />' +
-          '<label class="admclause__keywrap"><input class="admclause__key" type="checkbox"' + (c.key ? " checked" : "") + ' /> 핵심</label></div>' +
-          '<textarea class="field__input field__textarea admclause__body" rows="3" aria-label="조항 본문">' + esc(c.body) + "</textarea></div>";
-      }).join("");
+    function redraw() {
+      ctx.clearRect(0, 0, W, H);
+      strokes.forEach(drawStroke);
+      document.getElementById("pad").classList.toggle("is-drawn", hasInk());
     }
-  }
 
-  $("#adminBuild").addEventListener("click", function () {
-    var m = adminModel();
-    if (!m.phone || U.phoneDigits(m.phone).length < 10) { alert("받는 분 휴대폰 번호를 입력해 주세요."); return; }
-    if (!m.site) { alert("대상 사업장(매장명)을 입력해 주세요."); return; }
-    var link = SP.links.forPayload(m);
-    $("#admLink").value = link;
-    $("#admJson").value = JSON.stringify(m, null, 2);
-    $("#adminPreview").disabled = false; $("#adminCopyLink").disabled = false; $("#adminCopyJson").disabled = false;
-    $("#adminPreview").dataset.link = link;
-  });
+    function hasInk() {
+      var n = 0;
+      strokes.forEach(function (s) { n += s.pts.length; });
+      return n >= 2;
+    }
 
-  $("#adminSend").addEventListener("click", function () {
-    var m = adminModel();
-    if (!m.phone || U.phoneDigits(m.phone).length < 10) { alert("받는 분 휴대폰 번호를 입력해 주세요."); return; }
-    if (!m.site) { alert("대상 사업장(매장명)을 입력해 주세요."); return; }
-    var btn = this; btn.disabled = true; btn.textContent = "발송 중…";
-    SP.contracts.send({
-      phone: m.phone, siteName: m.site, siteBiz: $("#admGabBiz").value.trim(), siteEmail: $("#admGabEmail").value.trim(),
-      payload: m, adminKey: $("#admKey").value || SP.CONFIG.adminKey
-    }).then(function (res) {
-      var link = SP.isLive() ? SP.links.forId(res.id) : res.link;
-      $("#admLink").value = link;
-      $("#admJson").value = JSON.stringify(m, null, 2);
-      $("#adminPreview").dataset.link = link;
-      $("#adminPreview").disabled = false; $("#adminCopyLink").disabled = false; $("#adminCopyJson").disabled = false;
-      alert("계약서를 발송했습니다.\n계약번호: " + res.id + "\n보관 폴더: " + m.site + "\n\n" + link);
-    }).catch(function (err) { alert(err.message || "발송하지 못했습니다."); })
-      .then(function () { btn.disabled = false; btn.textContent = "서버로 발송 (짧은 링크)"; });
-  });
-
-  $("#adminPreview").addEventListener("click", function () {
-    var link = this.dataset.link; if (link) window.open(link, "_blank");
-  });
-  $("#adminCopyLink").addEventListener("click", function () {
-    var v = $("#admLink").value; if (!v) return;
-    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { alert("링크를 복사했습니다."); })
-      .catch(function () { $("#admLink").select(); document.execCommand("copy"); });
-  });
-  $("#adminCopyJson").addEventListener("click", function () {
-    var v = $("#admJson").value; if (!v) return;
-    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { alert("JSON을 복사했습니다."); })
-      .catch(function () { $("#admJson").select(); document.execCommand("copy"); });
-  });
-  $("#adminReset").addEventListener("click", function () { location.href = location.pathname + "?admin=1"; });
-  $("#adminClose").addEventListener("click", closeAdmin);
-  $("#homeAdminBtn").addEventListener("click", openAdmin);
-  $("#inboxAdminBtn").addEventListener("click", openAdmin);
-
-  /* ============================================================ 초기화 */
-  function init() {
-    $("#modeBadge").textContent = SP.modeLabel();
-    $("#modeBadge").className = "header__badge" + (SP.isLive() ? " is-live" : "");
-    $("#demoNote").hidden = SP.isLive();
-    refreshAccount();
-
-    pad = new SignaturePad($("#signCanvas"));
-    initSigner();
-    initOtp();
-    initPhrase();
-
-    $("#accountChip").addEventListener("click", goInbox);
-    $("#inboxLogout").addEventListener("click", function () {
-      SP.auth.logout(); refreshAccount(); goHome();
-    });
-
-    $("#siteAddBtn").addEventListener("click", function () {
-      $("#siteAddForm").hidden = false;
-      $("#siteName").focus();
-    });
-    $("#siteAddCancel").addEventListener("click", function () { $("#siteAddForm").hidden = true; });
-    $("#siteAddSave").addEventListener("click", function () {
-      var btn = this; btn.disabled = true;
-      SP.sites.add({ name: $("#siteName").value, bizno: $("#siteBiz").value, email: $("#siteEmail").value })
-        .then(function () {
-          $("#siteAddForm").hidden = true;
-          $("#siteName").value = ""; $("#siteBiz").value = ""; $("#siteEmail").value = "";
-          return loadInbox(true);
-        })
-        .catch(function (err) { alert(err.message || "사업장을 저장하지 못했습니다."); })
-        .then(function () { btn.disabled = false; });
-    });
-
-    $("#homeLinkForm").addEventListener("submit", function (e) {
+    function down(e) {
       e.preventDefault();
-      var raw = $("#homeLinkUrl").value.trim();
-      if (!raw) return;
-      try {
-        var url = new URL(raw, location.href);
-        var q = url.searchParams;
-        if (q.get("c") || q.get("data")) { location.href = url.toString(); return; }
-        if (q.get("cid") || q.get("id")) { location.href = url.toString(); return; }
-        if (/^SP-[A-Z0-9-]+$/i.test(raw)) { location.href = location.pathname + "?cid=" + encodeURIComponent(raw); return; }
-        msg($("#homeLinkMsg"), "싸인패스 계약서 링크가 아닙니다. 링크 전체를 붙여 넣어 주세요.", "err");
-      } catch (err) {
-        msg($("#homeLinkMsg"), "링크 형식을 확인해 주세요.", "err");
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      drawing = true;
+      cur = { pts: [pos(e)] };
+      strokes.push(cur);
+      redraw();
+      if (navigator.vibrate) navigator.vibrate(6);
+    }
+    function move(e) {
+      if (!drawing || !cur) return;
+      e.preventDefault();
+      cur.pts.push(pos(e));
+      redraw();
+    }
+    function up(e) {
+      if (!drawing) return;
+      drawing = false;
+      cur = null;
+      redraw();
+      updateBarState();
+      syncEul();
+    }
+
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", up);
+    canvas.addEventListener("pointerleave", up);
+    canvas.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
+
+    resize();
+    window.addEventListener("resize", function () { setTimeout(resize, 120); });
+
+    return {
+      hasInk: hasInk,
+      clear: function () { strokes = []; redraw(); },
+      resize: resize,
+      dataUrl: function () {
+        /* 잉크 영역만 잘라 투명 PNG로 */
+        var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+        strokes.forEach(function (s) {
+          s.pts.forEach(function (p) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+          });
+        });
+        if (maxX < minX) return "";
+        var pad = 12;
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(W, maxX + pad); maxY = Math.min(H, maxY + pad);
+        var w = Math.max(1, maxX - minX), hh = Math.max(1, maxY - minY);
+        var scale = Math.min(3, 620 / w);
+        var out = document.createElement("canvas");
+        out.width = Math.round(w * scale);
+        out.height = Math.round(hh * scale);
+        var octx = out.getContext("2d");
+        octx.translate(-minX * scale, -minY * scale);
+        octx.scale(scale, scale);
+        octx.lineWidth = 2.8; octx.lineCap = "round"; octx.lineJoin = "round"; octx.strokeStyle = "#161B18";
+        strokes.forEach(function (s) {
+          if (!s.pts.length) return;
+          if (s.pts.length === 1) {
+            octx.beginPath(); octx.arc(s.pts[0].x, s.pts[0].y, 1.4, 0, Math.PI * 2);
+            octx.fillStyle = "#161B18"; octx.fill(); return;
+          }
+          octx.beginPath();
+          octx.moveTo(s.pts[0].x, s.pts[0].y);
+          for (var i = 1; i < s.pts.length - 1; i++) {
+            var mx = (s.pts[i].x + s.pts[i + 1].x) / 2;
+            var my = (s.pts[i].y + s.pts[i + 1].y) / 2;
+            octx.quadraticCurveTo(s.pts[i].x, s.pts[i].y, mx, my);
+          }
+          var l = s.pts[s.pts.length - 1];
+          octx.lineTo(l.x, l.y);
+          octx.stroke();
+        });
+        return out.toDataURL("image/png");
       }
-    });
+    };
+  }
 
-    // 홈 로그인
-    mountAuth($("#homeAuth"), {
-      kind: "login",
-      onDone: function () { loadInbox(); }
-    });
+  /* ------------------------------------------------------------- 제출 */
+  function onSubmit() {
+    if (state.busy) return;
+    var v = eulValues();
+    if (v.name.length < 2) return need("f-name", "성함을 입력해 주세요");
+    if (v.phone.replace(/\D/g, "").length < 9) return need("f-phone", "연락처를 정확히 입력해 주세요");
+    if (v.addr.length < 5) return need("f-addr", "주소를 입력해 주세요");
+    if (!v.signed) return needPad("서명 패드에 손가락으로 서명해 주세요");
+    if (!v.consent) return needConsent("계약 내용 확인 및 전자서명 동의에 체크해 주세요");
 
-    // URL 분기
-    var q = new URLSearchParams(location.search);
-    if (q.get("admin") === "1") { openAdmin(); return; }
+    var c = state.contract;
+    var sig = state.pad.dataUrl();
+    var rec = {
+      action: "sign",
+      contractId: c.id,
+      docNo: c.docNo,
+      title: c.shortName,
+      store: c.store,
+      eulName: v.name,
+      eulBiz: v.biz,
+      eulBizNo: v.bizno,
+      eulPhone: v.phone,
+      eulAddr: v.addr,
+      supply: c.supply,
+      vat: c.vat,
+      total: c.total,
+      deposit: c.deposit,
+      balance: c.balance,
+      signaturePngBase64: sig,
+      signedAt: stampKst(),
+      contractText: SP.contractText(c),
+      userAgent: navigator.userAgent,
+      pageUrl: location.href.split("?")[0]
+    };
 
-    var cRaw = q.get("c") || q.get("data");
-    var cid = q.get("cid") || q.get("id");
-    if (cRaw) {
-      try {
-        var model = U.decodeContract(cRaw);
-        openByPayload(model, cid || model.cid);
-      } catch (err) {
-        alert(err.message || "계약서 링크를 읽을 수 없습니다.");
-        goHome();
-      }
+    state.busy = true;
+    var btn = document.getElementById("btnSubmit");
+    btn.disabled = true;
+    btn.textContent = state.gasUrl ? "드라이브로 전송 중…" : "체결본 정리 중…";
+
+    var after = function (extra) {
+      state.busy = false;
+      var full = Object.assign({}, rec, extra || {});
+      lsPush(LS.records, { contractId: rec.contractId, signedAt: rec.signedAt, name: rec.eulName, where: full.where || "local" });
+      state.record = full;
+      showDone(full);
+    };
+
+    if (!state.gasUrl) {
+      setTimeout(function () {
+        after({ where: "local", folderUrl: "" });
+      }, 420);
       return;
     }
-    if (cid) { openById(cid); return; }
 
-    if (SP.session.get()) loadInbox();
-    else showView("home");
+    postGas(rec).then(function (res) {
+      if (res && res.ok) after({ where: "drive", folderUrl: res.folderUrl || "", pdfUrl: res.pdfUrl || res.htmlUrl || "" });
+      else after({ where: "drive-unconfirmed", error: (res && res.error) || "응답 확인 필요" });
+    }).catch(function () {
+      /* CORS로 응답을 못 받는 환경: no-cors 로 한 번 더 보내고 확인 필요로 안내 */
+      fetch(state.gasUrl, { method: "POST", mode: "no-cors", body: formBody(rec) })
+        .then(function () { after({ where: "drive-unconfirmed" }); })
+        .catch(function (e) {
+          state.busy = false;
+          btn.disabled = false;
+          btn.textContent = "서명 완료 및 제출";
+          var box = document.getElementById("sec-consent");
+          var d = document.createElement("div");
+          d.className = "notice notice--err";
+          d.innerHTML = "<span><b>전송에 실패했습니다.</b> 네트워크를 확인하고 다시 눌러 주세요. (입력한 내용은 그대로 남아 있습니다)</span>";
+          box.appendChild(d);
+          toast("전송 실패 · 다시 시도해 주세요");
+        });
+    });
   }
 
-  window.addEventListener("scroll", function () { if (state.view === "contract" && state.step === 1) updateScroll(); }, { passive: true });
-  window.addEventListener("resize", function () {
-    if (pad && state.view === "contract") pad.resize();
-    if (state.step === 1) updateScroll();
-  });
+  function formBody(obj) {
+    var b = new URLSearchParams();
+    b.append("payload", JSON.stringify(obj));
+    return b;
+  }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  function postGas(obj) {
+    return fetch(state.gasUrl, { method: "POST", body: formBody(obj) })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null;
+          try { j = JSON.parse(t); } catch (e) { j = null; }
+          if (!j) throw new Error("bad response");
+          return j;
+        });
+      });
+  }
+
+  function need(id, msg) {
+    toast(msg);
+    var e = document.getElementById(id);
+    scrollToEl(e || document.getElementById("sec-form"));
+    if (e) setTimeout(function () { e.focus({ preventScroll: true }); }, 320);
+  }
+  function needPad(msg) {
+    toast(msg);
+    scrollToEl(document.getElementById("sec-pad"));
+  }
+  function needConsent(msg) {
+    toast(msg);
+    scrollToEl(document.getElementById("sec-consent"));
+  }
+
+  /* ------------------------------------------------------------- 체결 완료 */
+  function hashShort(str) {
+    var h1 = 0x811c9dc5, h2 = 0x1000193;
+    for (var i = 0; i < str.length; i++) {
+      h1 ^= str.charCodeAt(i); h1 = (h1 * 0x01000193) >>> 0;
+      h2 = ((h2 << 5) + h2 + str.charCodeAt(i)) >>> 0;
+    }
+    return ("00000000" + h1.toString(16)).slice(-8) + ("00000000" + h2.toString(16)).slice(-8);
+  }
+
+  function showDone(rec) {
+    bar.hidden = false;
+    document.body.classList.add("is-done");
+    docNoEl.textContent = rec.docNo || "SIGN PASS";
+    setBadge("done", "체결 완료");
+
+    var where = {
+      drive: "구글 드라이브 ‘싸인패스’ 폴더에 저장되었습니다.",
+      "drive-unconfirmed": "드라이브로 전송 요청을 보냈습니다. 드라이브 ‘싸인패스’ 폴더에서 확인해 주세요.",
+      local: "이 브라우저에만 기록되었습니다 (GAS 미연결)."
+    }[rec.where] || "체결이 기록되었습니다.";
+
+    var subline = rec.where === "drive"
+      ? "체결본·서명 이미지·기록이 함께 보관됩니다. 아래에서 인쇄하거나 PDF로 저장해 두세요."
+      : "아래 [체결본 인쇄 · PDF 저장]으로 PDF를 저장해 두시면 됩니다.";
+
+    var hash = hashShort(JSON.stringify(rec).slice(0, 4000));
+
+    var whereShort = {
+      drive: "구글 드라이브 · 싸인패스 폴더",
+      "drive-unconfirmed": "드라이브 전송 요청 (확인 필요)",
+      local: "로컬 테스트 · 드라이브 미저장"
+    }[rec.where] || "-";
+
+    var rows = [
+      ["계약명", rec.title],
+      ["문서번호", rec.docNo || "-"],
+      ["서명자", rec.eulName + (rec.eulBiz ? " (" + rec.eulBiz + ")" : "")],
+      ["연락처", rec.eulPhone],
+      ["주소", rec.eulAddr],
+      ["계약금액", won(rec.total) + "원 (VAT 포함)"],
+      ["체결일시", rec.signedAt],
+      ["보관", whereShort]
+    ];
+
+    var h = [];
+    h.push('<div class="done">');
+    h.push('<div class="done__mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>');
+    h.push('<h1 class="done__title">체결이 완료되었습니다</h1>');
+    h.push('<p class="done__sub">' + esc(where) + "<br/>" + esc(subline) + "</p>");
+    h.push('<div class="card done__card"><dl style="margin:0">');
+    rows.forEach(function (r) {
+      h.push('<div class="done__row"><dt>' + r[0] + "</dt><dd>" + esc(r[1] || "-") + "</dd></div>");
+    });
+    h.push("</dl>");
+    h.push('<div class="done__sign">' +
+      '<div class="done__sign-l"><div class="signbox__who signbox__who--eul">을 · 서명</div>' +
+      '<div style="font-size:12px;font-weight:700;margin-top:3px">' + esc(rec.eulName) + "</div></div>" +
+      '<img class="sig" src="' + rec.signaturePngBase64 + '" alt="서명" />' +
+      '<img class="seal" src="' + esc(supOf(state.contract).seal || "assets/seal.png") + '" alt="갑 인감" /></div>');
+    h.push("</div>");
+    h.push('<div class="done__actions no-print">');
+    h.push('<button type="button" class="btn btn--ghost btn--sm" id="btnBack">계약서 다시 보기</button>');
+    if (rec.folderUrl) h.push('<a class="btn btn--ghost btn--sm" href="' + esc(rec.folderUrl) + '" target="_blank" rel="noopener">드라이브 폴더 열기</a>');
+    h.push("</div>");
+    h.push('<p class="done__hash">문서 확인값 ' + hash + " · " + esc(rec.userAgent.slice(0, 70)) + "</p>");
+    h.push("</div>");
+
+    app.innerHTML = h.join("");
+    window.scrollTo({ top: 0, behavior: "auto" });
+
+    bar.hidden = false;
+    bar.innerHTML = '<div class="actionbar__inner" style="display:grid;grid-template-columns:1fr 92px;gap:8px">' +
+      '<button type="button" class="btn btn--primary" id="btnPrint">체결본 인쇄 · PDF 저장</button>' +
+      '<a class="btn btn--ghost" href="' + esc(baseUrl()) + '">처음으로</a></div>';
+
+    document.getElementById("btnPrint").addEventListener("click", printAll);
+    document.getElementById("btnBack").addEventListener("click", function () {
+      var c = state.contract;
+      renderContract(c);
+      window.scrollTo({ top: 0 });
+    });
+  }
+
+  function preparePrint() {
+    var all = app.querySelectorAll("#clauses details");
+    for (var i = 0; i < all.length; i++) all[i].open = true;
+    if (state.pad && state.pad.hasInk()) {
+      var sp = document.getElementById("sign-pad");
+      if (sp) sp.innerHTML = '<img src="' + state.pad.dataUrl() + '" alt="을 서명" />';
+    }
+    document.body.classList.add("printing");
+  }
+
+  function fillFromRecord(rec) {
+    var map = { "f-name": rec.eulName, "f-biz": rec.eulBiz, "f-bizno": rec.eulBizNo, "f-phone": rec.eulPhone, "f-addr": rec.eulAddr };
+    Object.keys(map).forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.value = map[id] || "";
+    });
+    syncEul();
+    var sp = document.getElementById("sign-pad");
+    if (sp && rec.signaturePngBase64) sp.innerHTML = '<img src="' + rec.signaturePngBase64 + '" alt="을 서명" />';
+  }
+
+  /** 체결본 인쇄 — 체결 완료 화면에서 누르면 계약서 전문 + 서명란을 다시 그려 인쇄합니다. */
+  function printAll() {
+    var wasDone = document.body.classList.contains("is-done");
+    var rec = state.record;
+    if (wasDone && rec) {
+      document.body.classList.remove("is-done");
+      renderContract(state.contract);
+      fillFromRecord(rec);
+      bar.hidden = true;
+    }
+    preparePrint();
+    setTimeout(function () {
+      window.print();
+      setTimeout(function () {
+        document.body.classList.remove("printing");
+        if (wasDone && rec) showDone(rec);
+      }, 500);
+    }, 150);
+  }
+
+  /* ------------------------------------------------------------- 관리자 */
+  function renderAdmin() {
+    document.body.classList.add("is-admin");
+    bar.hidden = true;
+    docNoEl.textContent = "SIGN PASS · ADMIN";
+    setBadge("local", "관리자");
+
+    var one = SP.getContract(SP.DEFAULT_ID);
+    var oneLink = baseUrl() + "?c=" + one.id;
+    var customs = lsJson(LS.customs, "[]");
+
+    var h = [];
+    h.push('<section class="admin__head"><h1 class="admin__title">싸인패스 · 링크 관리</h1>' +
+      '<p class="admin__sub">계약서 링크를 만들어 카카오톡·문자로 보내면, 점주가 로그인 없이 바로 열어 서명합니다.<br/>' +
+      "서명이 끝나면 체결본이 드라이브 ‘싸인패스’ 폴더에 저장됩니다.</p></section>");
+
+    /* 1호 계약 */
+    h.push('<section class="section"><div class="section__head"><h2 class="section__title">1호 계약 <small>송산그린시티 새솔동본점 전수창업</small></h2></div>');
+    h.push('<div class="card"><div class="list"><div class="list__item">' +
+      '<div class="list__no">01</div><div class="list__body">' +
+      '<div class="list__name">' + esc(one.shortName) + "</div>" +
+      '<div class="list__meta">' + esc(one.docNo) + " · " + won(one.total) + "원 (VAT 포함) · 착수 " + esc(one.startDate) + "</div></div>" +
+      '<button type="button" class="list__go" data-link="' + esc(oneLink) + '">링크 복사</button></div></div>' +
+      '<div class="linkout" style="padding-top:0"><div class="linkout__btns">' +
+      '<a class="btn btn--ghost btn--sm" href="?c=' + esc(one.id) + '">계약서 열기</a>' +
+      '<button type="button" class="btn btn--sm kakao" data-share="' + esc(oneLink) + '" data-title="' + esc(one.shortName) + '">카카오톡으로 보내기</button>' +
+      "</div></div></div></section>");
+
+    /* 새 링크 만들기 */
+    h.push('<section class="section"><div class="section__head"><h2 class="section__title">새 계약 링크 만들기 <small>브랜드·갑 정보·조항까지 폰에서 수정</small></h2></div>');
+    h.push('<div class="card form">');
+    h.push(field("a-brand", "브랜드명", { val: SP.BRAND, optText: "기본값", ph: SP.BRAND, hint: "기본값 그대로 두면 「" + esc(SP.BRAND) + "」으로 만듭니다." }));
+    h.push(field("a-store", "매장명", { req: true, ph: "예) 송산그린시티 새솔동본점" }));
+    h.push(field("a-name", "계약명", { ph: "비우면 자동으로 만듭니다", hint: "예) 수원 망포역점 · 제주푸른바다 황금꽃게 보리밥 전수창업 계약서" }));
+    h.push('<div class="field--split">' +
+      field("a-total", "총 계약금액 (VAT 포함)", { req: true, type: "text", inputmode: "numeric", ph: "4950000" }) +
+      field("a-deposit", "1차 착수금 (VAT 포함)", { req: true, inputmode: "numeric", ph: "3300000" }) + "</div>");
+    h.push('<div class="field--split">' +
+      '<div class="field"><label for="a-start">착수일<span class="req">*</span></label>' +
+      '<input id="a-start" type="date" value="2026-12-20" /></div>' +
+      field("a-balance", "잔금 조건 (문구)", { ph: "전수 완료 시 (오픈 전)" }) + "</div>");
+    h.push(field("a-addr", "대상 매장 주소", { req: true, ph: "경기도 …" }));
+
+    /* 제1조 목적 문구 */
+    h.push('<div class="field"><label for="a-purpose">제1조 목적 문구<span class="opt">비우면 표준</span></label>' +
+      '<textarea id="a-purpose" rows="5" data-default="' + esc(SP.rep(SP.PURPOSE, { brand: SP.BRAND })) + '">' + esc(SP.rep(SP.PURPOSE, { brand: SP.BRAND })) + "</textarea>" +
+      '<p class="field__hint">계약서 제1조 ①에 그대로 들어갑니다. 「" + esc(SP.BRAND) + "」 부분은 브랜드명을 바꾸면 함께 바뀝니다.</p></div>');
+    h.push(field("a-extra", "특약 (선택)", { ph: "추가로 정할 사항이 있으면 적어 주세요", hint: "제7조 ⑥【특약 3】으로 들어갑니다." }));
+
+    /* 갑(계약 당사자) 정보 — 접이식 */
+    h.push('<details class="supbox" id="supBox"><summary>갑(계약 당사자) 정보 수정 <span>기본값: 유한회사 아성투에버</span></summary><div class="supbox__body">');
+    h.push('<div class="field"><label for="a-sup-preset">사업자 선택</label><select id="a-sup-preset">' +
+      '<option value="corp">유한회사 아성투에버 (법인 · 769-81-00734)</option>' +
+      '<option value="trade">아성투에버 무역 (개인 · 413-20-02352)</option>' +
+      '<option value="custom">직접 입력</option></select>' +
+      '<p class="field__hint">사업자를 고르면 아래 값이 바뀝니다. 고친 값 그대로 계약서·서명란·체결본에 반영됩니다.</p></div>');
+    h.push(field("a-sup-name", "상호", { val: SP.SUPPLIER.name, optText: "기본값" }));
+    h.push('<div class="field--split">' +
+      field("a-sup-ceo", "대표자", { val: SP.SUPPLIER.ceo, optText: "기본값" }) +
+      field("a-sup-bizno", "사업자등록번호", { val: SP.SUPPLIER.bizNo, inputmode: "numeric", optText: "기본값" }) + "</div>");
+    h.push(field("a-sup-bank", "입금 계좌 (예금주 포함)", { val: SP.SUPPLIER.bank, optText: "기본값" }));
+    h.push(field("a-sup-addr", "주소", { val: SP.SUPPLIER.addr, optText: "기본값" }));
+    h.push('<div class="field--split">' +
+      field("a-sup-tel", "연락처", { val: SP.SUPPLIER.tel, type: "tel", inputmode: "tel", optText: "기본값" }) +
+      field("a-sup-email", "이메일", { val: SP.SUPPLIER.email, type: "email", inputmode: "email", optText: "기본값" }) + "</div>");
+    h.push('<p class="field__hint">브랜드 소유자(개인사업자 아성투에버 무역) 표기는 계약서에 고정입니다.</p>');
+    h.push("</div></details>");
+
+    h.push('<button type="button" class="btn btn--primary" id="btnMake" style="margin-top:4px">링크 만들기</button>');
+    h.push("</div></section>");
+
+    h.push('<div id="linkResult"></div>');
+
+    /* 만든 링크 목록 */
+    if (customs.length) {
+      h.push('<section class="section"><div class="section__head"><h2 class="section__title">내가 만든 링크 <small>' + customs.length + "건</small></h2></div>");
+      h.push('<div class="card"><div class="list">');
+      customs.forEach(function (it, i) {
+        h.push('<div class="list__item"><div class="list__no">' + (i + 2) + "</div>" +
+          '<div class="list__body"><div class="list__name">' + esc(it.name) + "</div>" +
+          '<div class="list__meta">' + esc(it.meta) + "</div></div>" +
+          '<button type="button" class="list__go" data-link="' + esc(it.url) + '">링크 복사</button></div>');
+      });
+      h.push("</div></div></section>");
+    }
+
+    /* GAS 연결 */
+    h.push('<section class="section"><div class="section__head"><h2 class="section__title">드라이브 저장 연결 (GAS)</h2></div>');
+    h.push('<div class="card gasbox">' +
+      '<div class="gasbox__row"><input id="a-gas" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(state.gasUrl) + '" />' +
+      '<button type="button" id="btnGas">저장</button></div>' +
+      '<div class="gasbox__state" id="gasState">' + (state.gasUrl ? "연결됨 · 서명 완료 시 드라이브에 저장합니다" : "미연결 · 지금은 이 브라우저에만 기록됩니다") + "</div>" +
+      "</div></section>");
+
+    h.push('<p class="admin__foot">' + esc(CO.name) + " · 대표이사 " + esc(CO.ceo) + "<br/>이 화면은 대표님만 쓰는 화면입니다. 링크를 받은 점주에게는 계약서만 보입니다.</p>");
+
+    app.innerHTML = h.join("");
+
+    app.querySelectorAll("[data-link]").forEach(function (b) {
+      b.addEventListener("click", function () { copy(b.getAttribute("data-link")); });
+    });
+    app.querySelectorAll("[data-share]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        share(b.getAttribute("data-share"), b.getAttribute("data-title"));
+      });
+    });
+
+    document.getElementById("btnMake").addEventListener("click", makeLink);
+    var preset = document.getElementById("a-sup-preset");
+    if (preset) preset.addEventListener("change", function () { applySupplierPreset(preset.value); });
+    var brandInput = document.getElementById("a-brand");
+    if (brandInput) brandInput.addEventListener("input", function () { refreshPurposeBrand(brandInput.value.trim() || SP.BRAND); });
+    document.getElementById("btnGas").addEventListener("click", function () {
+      var u = document.getElementById("a-gas").value.trim();
+      state.gasUrl = u;
+      lsSet(LS.gas, u);
+      document.getElementById("gasState").textContent = u ? "연결됨 · 서명 완료 시 드라이브에 저장합니다" : "미연결 · 지금은 이 브라우저에만 기록됩니다";
+      toast(u ? "GAS 주소를 저장했습니다" : "GAS 주소를 지웠습니다");
+    });
+  }
+
+  /** 사업자 프리셋(법인 · 무역 · 직접 입력) 선택 시 갑 정보 칸을 채웁니다. */
+  function applySupplierPreset(key) {
+    if (key === "custom") return;
+    var p = SP.SUPPLIERS[key];
+    if (!p) return;
+    var set = function (id, v) { var e = document.getElementById(id); if (e) e.value = v || ""; };
+    set("a-sup-name", p.name);
+    set("a-sup-ceo", p.ceo);
+    set("a-sup-bizno", p.bizNo);
+    set("a-sup-bank", p.bank);
+    set("a-sup-addr", p.addr);
+    set("a-sup-tel", p.tel);
+    set("a-sup-email", p.email);
+    toast(key === "trade" ? "아성투에버 무역으로 바꿨습니다" : "유한회사 아성투에버로 바꿨습니다");
+  }
+
+  /** 브랜드명을 고치면 제1조 목적 문구 안의 기본 브랜드명도 따라 바뀝니다(문구를 직접 고친 경우는 건드리지 않음). */
+  function refreshPurposeBrand(brand) {
+    var ta = document.getElementById("a-purpose");
+    if (!ta) return;
+    var prev = ta.getAttribute("data-default") || "";
+    var next = SP.rep(SP.PURPOSE, { brand: brand });
+    if (!prev || ta.value.trim() === prev.trim() || !ta.value.trim()) {
+      ta.value = next;
+      ta.setAttribute("data-default", next);
+    }
+  }
+
+  /** 관리자 화면의 갑 정보 칸 → 계약 객체용 supplier */
+  function readSupplier() {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; };
+    var sel = document.getElementById("a-sup-preset");
+    var key = sel ? sel.value : "corp";
+    var base = (key === "custom" ? SP.SUPPLIER : (SP.SUPPLIERS[key] || SP.SUPPLIER));
+    return {
+      name: g("a-sup-name") || base.name,
+      ceo: g("a-sup-ceo") || base.ceo,
+      bizNo: g("a-sup-bizno") || base.bizNo,
+      corpNo: base.corpNo || "",
+      addr: g("a-sup-addr") || base.addr,
+      tel: g("a-sup-tel") || base.tel,
+      email: g("a-sup-email") || base.email,
+      bank: g("a-sup-bank") || base.bank
+    };
+  }
+
+  function makeLink() {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; };
+    var store = g("a-store");
+    var brand = g("a-brand") || SP.BRAND;
+    var total = Number(g("a-total").replace(/[^\d]/g, ""));
+    var deposit = Number(g("a-deposit").replace(/[^\d]/g, ""));
+    var start = g("a-start");
+    var addr = g("a-addr");
+    if (!store) return toast("매장명을 입력해 주세요");
+    if (!total) return toast("총 계약금액을 입력해 주세요");
+    if (!deposit || deposit > total) return toast("1차 착수금을 확인해 주세요");
+    if (!start) return toast("착수일을 입력해 주세요");
+    if (!addr) return toast("대상 매장 주소를 입력해 주세요");
+
+    var purposeEl = document.getElementById("a-purpose");
+    var purpose = purposeEl ? purposeEl.value.trim() : "";
+    var standard = SP.rep(SP.PURPOSE, { brand: brand }).trim();
+    if (purpose === standard) purpose = "";          /* 표준 문구 그대로면 링크에 담지 않습니다 */
+    var supplier = readSupplier();
+
+    var ymd = start.replace(/-/g, "");
+    var name = g("a-name") || (store + " · " + brand + " 전수창업 계약서");
+    var v = SP.vatOf(total);
+    var c = {
+      id: "ct-" + ymd + "-" + Math.random().toString(36).slice(2, 6),
+      docNo: "ASE-CT-" + ymd + "-" + String(lsJson(LS.customs, "[]").length + 2).padStart(2, "0"),
+      store: store,
+      shortName: name,
+      brand: brand,
+      total: total,
+      supply: v.supply,
+      vat: v.vat,
+      deposit: deposit,
+      balance: total - deposit,
+      startDate: dateDot(start),
+      balanceDue: g("a-balance") || "전수 완료 시 (오픈 전)",
+      addr: addr,
+      extra: g("a-extra"),
+      purpose: purpose,
+      supplier: supplier,
+      written: dateDot(ymdKst().replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3")),
+      dt: dateDot(ymdKst().replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"))
+    };
+    var url = baseUrl() + "?d=" + SP.encode(c);
+
+    lsPush(LS.customs, {
+      name: name,
+      meta: c.docNo + " · " + won(total) + "원 · 착수 " + c.startDate,
+      url: url
+    });
+
+    var box = document.getElementById("linkResult");
+    box.innerHTML = '<section class="section"><div class="section__head"><h2 class="section__title">링크가 만들어졌습니다</h2></div>' +
+      '<div class="card linkout">' +
+      '<div class="linkout__label">카톡·문자로 보낼 링크</div>' +
+      '<div class="linkout__url" id="madeUrl">' + esc(url) + "</div>" +
+      '<div class="linkout__btns">' +
+      '<button type="button" class="btn btn--ghost btn--sm" id="copyMade">링크 복사</button>' +
+      '<button type="button" class="btn btn--sm kakao" id="shareMade">카카오톡으로 보내기</button>' +
+      "</div>" +
+      '<div class="linkout__btns" style="margin-top:8px">' +
+      '<a class="btn btn--ghost btn--sm" href="?d=' + esc(SP.encode(c)) + '">미리보기</a>' +
+      '<button type="button" class="btn btn--ghost btn--sm" id="saveContract" ' + (state.gasUrl ? "" : "disabled") + ">" +
+      (state.gasUrl ? "시트에 계약 등록" : "시트 등록은 GAS 연결 후") + "</button></div></div></section>";
+
+    document.getElementById("copyMade").addEventListener("click", function () { copy(url); });
+    document.getElementById("shareMade").addEventListener("click", function () { share(url, name); });
+    document.getElementById("saveContract").addEventListener("click", function () {
+      if (!state.gasUrl) return;
+      postGas({ action: "saveContract", id: c.id, docNo: c.docNo, title: name, store: store, total: total, deposit: deposit, startDate: c.startDate, addr: addr, contractText: SP.contractText(c) })
+        .then(function (r) { toast(r && r.ok ? "시트에 등록했습니다" : "등록 실패 · 잠시 후 다시"); })
+        .catch(function () { toast("등록 요청 실패 · GAS 주소를 확인해 주세요"); });
+    });
+    toast("링크를 만들었습니다");
+    scrollToEl(box);
+  }
+
+  function dateDot(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return iso || "";
+    return m[1] + ". " + Number(m[2]) + ". " + Number(m[3]) + ".";
+  }
+
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("링크를 복사했습니다"); },
+        function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    var t = document.createElement("textarea");
+    t.value = text;
+    t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand("copy"); toast("링크를 복사했습니다"); }
+    catch (e) { toast("복사가 안 되면 링크를 길게 눌러 복사해 주세요"); }
+    document.body.removeChild(t);
+  }
+  function share(url, title) {
+    if (navigator.share) {
+      navigator.share({ title: title || "싸인패스 전자계약", text: title || "", url: url }).catch(function () {});
+    } else copy(url);
+  }
+
+  /* ------------------------------------------------------------- start */
+  boot();
 })();
