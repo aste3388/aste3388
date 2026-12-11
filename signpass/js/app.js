@@ -15,6 +15,18 @@
     customs: "signpass_v2_customs"
   };
 
+  /* 드라이브 자동저장 기본 백엔드 — 2026-12-11 배포한 Apps Script 웹 앱
+     (관리자 ?admin=1 화면에서 다른 주소를 넣으면 그 값이 우선) */
+  var DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw5VKsHFGmjWAKYR-orqBm-o09q2-S1k5MYRiaQwkPFvdz5YT_aFGf_d7rvKDWopzL_kQ/exec";
+
+  /* 저장된 주소가 있으면 그 값(빈 값이면 로컬 테스트), 한 번도 저장한 적이 없으면 기본값을 씀 */
+  function savedGasUrl() {
+    try {
+      var v = localStorage.getItem(LS.gas);
+      return v === null ? DEFAULT_GAS_URL : v;
+    } catch (e) { return DEFAULT_GAS_URL; }
+  }
+
   var app = document.getElementById("app");
   var bar = document.getElementById("actionbar");
   var toastEl = document.getElementById("toast");
@@ -28,7 +40,7 @@
     record: null,
     result: null,
     busy: false,
-    gasUrl: lsGet(LS.gas) || ""
+    gasUrl: savedGasUrl()
   };
 
   /* ------------------------------------------------------------- helpers */
